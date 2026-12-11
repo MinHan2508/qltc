@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bảng Theo Dõi Thu Chi - Đồng Bộ Google Sheets</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            gold: '#b8860b',
+                            darkGold: '#8b6508',
+                            navy: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar for clean look */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .loader {
+            border: 2.5px solid #f3f3f3;
+            border-top: 2.5px solid currentColor;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            animation: spin 0.8s linear infinite;
+            display: inline-block;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                    <i data-lucide="wallet" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 leading-tight">
+                        BẢNG THEO DÕI THU CHI
+                    </h1>
+                    <p id="date-range-label" class="text-xs text-slate-500 font-medium hidden sm:block">
+                        Đồng bộ dữ liệu trực tuyến
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Connection Status Badge -->
+                <div id="connection-badge" onclick="openConfigModal()" class="cursor-pointer flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition">
+                    <span id="status-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+                    <span id="status-text">Chế độ dùng thử</span>
+                </div>
+
+                <!-- Connect Button -->
+                <button onclick="openConfigModal()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 active:scale-[0.98] transition shadow-sm">
+                    <i data-lucide="sheet" class="w-4 h-4 text-emerald-400"></i>
+                    <span class="hidden sm:inline">Kết nối Google Sheet</span>
+                    <span class="sm:hidden">Kết nối</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Section 1: KPI Cards & Staff Summary (Top Grid) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Left 7 Cols: KPIs + Quick Entry Form -->
+            <div class="lg:col-span-7 space-y-6">
+                <!-- 3 KPI Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <!-- Tổng Thu -->
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">TỔNG THU</span>
+                            <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                                <i data-lucide="trending-up" class="w-4 h-4"></i>
+                            </div>
+                        </div>
+                        <div class="mt-3">
+                            <div id="kpi-thu" class="text-xl sm:text-2xl font-extrabold text-emerald-600 tracking-tight">0 đ</div>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Tổng các khoản thu vào</p>
+                        </div>
+                    </div>
+
+                    <!-- Tổng Chi -->
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">TỔNG CHI</span>
+                            <div class="w-8 h-8 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center">
+                                <i data-lucide="trending-down" class="w-4 h-4"></i>
+                            </div>
+                        </div>
+                        <div class="mt-3">
+                            <div id="kpi-chi" class="text-xl sm:text-2xl font-extrabold text-orange-600 tracking-tight">0 đ</div>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Tổng các khoản đã chi</p>
+                        </div>
+                    </div>
+
+                    <!-- Tồn Quỹ -->
+                    <div id="kpi-ton-card" class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between transition-colors">
+                        <div class="flex items-center justify-between">
+                            <span id="kpi-ton-label" class="text-xs font-bold uppercase tracking-wider text-slate-500">TỒN QUỸ (THU - CHI)</span>
+                            <div id="kpi-ton-icon-bg" class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                                <i data-lucide="scale" class="w-4 h-4"></i>
+                            </div>
+                        </div>
+                        <div class="mt-3">
+                            <div id="kpi-ton" class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">0 đ</div>
+                            <p id="kpi-ton-sub" class="text-[11px] text-slate-400 mt-0.5">Số dư hiện tại</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- New Transaction Entry Form -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="bg-slate-900 px-5 py-3.5 flex items-center justify-between">
+                        <div class="flex items-center gap-2 text-white">
+                            <i data-lucide="plus-circle" class="w-4 h-4 text-amber-400"></i>
+                            <h2 class="text-sm font-bold tracking-wide uppercase">Nhập Giao Dịch Mới</h2>
+                        </div>
+                        <span id="next-stt-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-800 text-amber-300 border border-slate-700">
+                            STT tiếp theo: #1
+                        </span>
+                    </div>
+
+                    <form id="transaction-form" class="p-5 space-y-4">
+                        <!-- Row 1: Nghiệp vụ (Chi/Thu) & Ngày -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <!-- Nghiệp vụ Toggle -->
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Nghiệp vụ <span class="text-red-500">*</span></label>
+                                <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl border border-slate-200">
+                                    <button type="button" id="btn-type-chi" onclick="setTransactionType('Chi')" class="py-2 px-3 rounded-lg text-sm font-bold flex items-center justify-center gap-1.5 transition shadow-sm bg-orange-600 text-white">
+                                        <i data-lucide="arrow-up-right" class="w-4 h-4"></i> Chi
+                                    </button>
+                                    <button type="button" id="btn-type-thu" onclick="setTransactionType('Thu')" class="py-2 px-3 rounded-lg text-sm font-bold flex items-center justify-center gap-1.5 transition text-slate-600 hover:text-slate-900">
+                                        <i data-lucide="arrow-down-left" class="w-4 h-4"></i> Thu
+                                    </button>
+                                </div>
+                                <input type="hidden" id="input-type" value="Chi">
+                            </div>
+
+                            <!-- Ngày -->
+                            <div>
+                                <label for="input-date" class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Ngày giao dịch <span class="text-red-500">*</span></label>
+                                <div class="relative">
+                                    <input type="date" id="input-date" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Row 2: Tổng tiền & Tùy chọn nhập chữ XXX -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="input-amount" class="block text-xs font-bold text-slate-700 uppercase">Tổng tiền (VNĐ) <span class="text-red-500">*</span></label>
+                                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                                    <input type="checkbox" id="toggle-text-amount" onchange="toggleAmountMode()" class="w-3.5 h-3.5 rounded text-amber-600 focus:ring-amber-500 border-slate-300">
+                                    <span class="text-xs font-medium text-slate-600">Chưa chốt giá (nhập chữ như "XXX")</span>
+                                </label>
+                            </div>
+                            <div class="relative">
+                                <input type="text" id="input-amount" inputmode="numeric" placeholder="VD: 3,000,000" required class="w-full pl-3.5 pr-12 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-base font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition">
+                                <span id="currency-suffix" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">VNĐ</span>
+                            </div>
+                        </div>
+
+                        <!-- Row 3: Nội dung thu/chi + Nút tự động IN HOA -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="input-content" class="block text-xs font-bold text-slate-700 uppercase">Nội dung thu/chi <span class="text-red-500">*</span></label>
+                                <button type="button" id="btn-uppercase-toggle" onclick="toggleAutoUppercase()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300 transition">
+                                    <i data-lucide="case-upper" class="w-3.5 h-3.5"></i>
+                                    <span id="uppercase-label">Tự động IN HOA: BẬT</span>
+                                </button>
+                            </div>
+                            <input type="text" id="input-content" placeholder="VD: CỌC GIỮ MẶT BẰNG, MUA VẬT TƯ..." required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition uppercase">
+                        </div>
+
+                        <!-- Row 4: Người thu/chi (Quick chips + Custom input) -->
+                        <div>
+                            <label for="input-person" class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Người thu/chi <span class="text-red-500">*</span></label>
+                            <div class="flex flex-wrap items-center gap-2 mb-2" id="person-chips">
+                                <button type="button" onclick="selectPerson('DỢN')" class="person-chip px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-slate-100 text-slate-700 hover:bg-amber-50 hover:border-amber-300 transition">DỢN</button>
+                                <button type="button" onclick="selectPerson('NHUNG')" class="person-chip px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-slate-100 text-slate-700 hover:bg-amber-50 hover:border-amber-300 transition">NHUNG</button>
+                                <button type="button" onclick="selectPerson('TRÚC')" class="person-chip px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-slate-100 text-slate-700 hover:bg-amber-50 hover:border-amber-300 transition">TRÚC</button>
+                            </div>
+                            <input type="text" id="input-person" placeholder="Chọn nhanh phía trên hoặc nhập tên người khác..." required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition uppercase">
+                        </div>
+
+                        <!-- Row 5: Note -->
+                        <div>
+                            <label for="input-note" class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Note (Ghi chú thêm)</label>
+                            <input type="text" id="input-note" placeholder="VD: A DỢN CK 50tr, Tồn: 92.300.000 đồng..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition">
+                        </div>
+
+                        <!-- Submit Button -->
+                        <div class="pt-1">
+                            <button type="submit" id="btn-submit" class="w-full py-3 px-5 rounded-xl bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white font-bold text-sm shadow-md shadow-amber-600/20 flex items-center justify-center gap-2 transition">
+                                <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+                                <span id="btn-submit-text">Lưu lên Google Sheet</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Right 5 Cols: Bảng Chi Tiết Theo Nhân Sự -->
+            <div class="lg:col-span-5 flex flex-col">
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex-1 flex flex-col">
+                    <div class="bg-blue-900 px-5 py-3.5 flex items-center justify-between">
+                        <div class="flex items-center gap-2 text-white">
+                            <i data-lucide="users" class="w-4 h-4 text-blue-300"></i>
+                            <h2 class="text-sm font-bold tracking-wide uppercase">Bảng Chi Tiết Nhân Sự</h2>
+                        </div>
+                        <span class="text-[11px] font-medium text-blue-200">Tự động tổng hợp</span>
+                    </div>
+
+                    <div class="overflow-x-auto flex-1">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-blue-600 text-white text-xs uppercase tracking-wider">
+                                    <th class="py-3 px-4 font-bold">NV</th>
+                                    <th class="py-3 px-4 font-bold text-right">Tổng Chi</th>
+                                    <th class="py-3 px-4 font-bold text-right">Tổng Thu</th>
+                                </tr>
+                            </thead>
+                            <tbody id="staff-summary-body" class="divide-y divide-slate-200 text-sm">
+                                <!-- Rendered by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="p-4 bg-slate-50 border-t border-slate-200 text-xs text-slate-500 flex items-start gap-2">
+                        <i data-lucide="info" class="w-4 h-4 text-blue-600 shrink-0 mt-0.5"></i>
+                        <p>Số liệu được tự động tính toán từ toàn bộ danh sách giao dịch (bỏ qua các dòng chưa chốt giá dạng chữ như "XXX").</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 2: Lịch Sử Thu Chi Table -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <!-- Table Header & Filters -->
+            <div class="p-4 sm:p-5 border-b border-slate-200 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
+                            <i data-lucide="table" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-base font-extrabold text-slate-900 uppercase tracking-tight">Lịch Sử Thu Chi</h2>
+                            <p id="table-count-label" class="text-xs text-slate-500">Hiển thị 0 giao dịch</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <button onclick="resetDemoData()" id="btn-reset-demo" class="hidden px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-100 transition">
+                            Nạp dữ liệu mẫu
+                        </button>
+                        <button onclick="syncFromGoogleSheet(true)" id="btn-refresh" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 active:scale-[0.98] transition">
+                            <i data-lucide="refresh-cw" id="refresh-icon" class="w-4 h-4"></i>
+                            <span>Tải lại từ Sheet</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filter Bar -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-1">
+                    <!-- Search input -->
+                    <div class="sm:col-span-5 relative">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="filter-search" oninput="renderAll()" placeholder="Tìm nội dung, ghi chú, số tiền..." class="w-full pl-9 pr-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+
+                    <!-- Filter by Person -->
+                    <div class="sm:col-span-4">
+                        <select id="filter-person" onchange="renderAll()" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            <option value="ALL">Người thu/chi: Tất cả</option>
+                        </select>
+                    </div>
+
+                    <!-- Filter by Nghiệp vụ -->
+                    <div class="sm:col-span-3">
+                        <select id="filter-type" onchange="renderAll()" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            <option value="ALL">Nghiệp vụ: Tất cả</option>
+                            <option value="Chi">Chỉ khoản Chi</option>
+                            <option value="Thu">Chỉ khoản Thu</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Responsive Table -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse min-w-[780px]">
+                    <thead>
+                        <tr class="bg-amber-600 text-white text-xs uppercase tracking-wider">
+                            <th class="py-3.5 px-3 text-center font-bold w-14">STT</th>
+                            <th class="py-3.5 px-3 font-bold w-28">Ngày</th>
+                            <th class="py-3.5 px-3 font-bold w-24">Nghiệp vụ</th>
+                            <th class="py-3.5 px-3 text-right font-bold w-36">Tổng tiền</th>
+                            <th class="py-3.5 px-4 font-bold">Nội dung thu/chi</th>
+                            <th class="py-3.5 px-3 font-bold w-28">Người thu/chi</th>
+                            <th class="py-3.5 px-4 font-bold">Note</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transactions-tbody" class="divide-y divide-slate-200 text-sm">
+                        <!-- Rendered by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <p>Hệ thống Quản Lý Thu Chi & Đồng Bộ Google Sheets</p>
+            <p id="footer-sync-time">Chưa đồng bộ lần nào</p>
+        </div>
+    </footer>
+
+    <!-- Modal: Google Apps Script Configuration -->
+    <div id="config-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="sheet" class="w-5 h-5 text-emerald-400"></i>
+                    <h3 class="text-base font-bold">Cấu Hình Đồng Bộ Google Sheets</h3>
+                </div>
+                <button onclick="closeConfigModal()" class="text-slate-400 hover:text-white p-1 rounded-lg transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-6 overflow-y-auto space-y-5 text-sm">
+                <div>
+                    <label for="apps-script-url" class="block text-xs font-bold text-slate-700 uppercase mb-1.5">
+                        Google Apps Script Web App URL
+                    </label>
+                    <input type="url" id="apps-script-url" placeholder="https://script.google.com/macros/s/AKfycbx.../exec" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <p class="text-xs text-slate-500 mt-1.5">
+                        Dán đường dẫn Web App (kết thúc bằng <code class="bg-slate-100 px-1 py-0.5 rounded text-slate-700">/exec</code>) để đồng bộ dữ liệu hai chiều trực tiếp với file Google Sheet của bạn. Để trống nếu muốn dùng chế độ lưu tạm trên trình duyệt.
+                    </p>
+                </div>
+
+                <!-- Accordion / Guide for Apps Script -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-slate-800 text-xs uppercase flex items-center gap-1.5">
+                            <i data-lucide="code-2" class="w-4 h-4 text-amber-600"></i>
+                            Mã Google Apps Script chuẩn cho bảng của bạn
+                        </span>
+                        <button type="button" onclick="copyAppsScriptCode()" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition shadow-sm">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            <span id="copy-btn-text">Sao chép mã</span>
+                        </button>
+                    </div>
+                    <p class="text-xs text-slate-600 leading-relaxed">
+                        Trong Google Sheet của bạn, vào <strong>Tiện ích mở rộng (Extensions) &rarr; Apps Script</strong>, dán đoạn mã dưới đây vào, bấm <strong>Triển khai (Deploy) &rarr; Tùy chọn triển khai mới (New deployment) &rarr; Ứng dụng web (Web app)</strong>, chọn quyền truy cập <strong>Bất kỳ ai (Anyone)</strong> rồi dán URL vào ô trên:
+                    </p>
+                    <pre id="apps-script-template" class="bg-slate-900 text-slate-100 p-3 rounded-xl text-[11px] font-mono overflow-x-auto leading-relaxed select-all">// Mã Google Apps Script đồng bộ 2 chiều với Bảng Theo Dõi Thu Chi
+// Cấu trúc cột trong Sheet: G: STT | H: Ngày | I: Nghiệp vụ | J: Tổng tiền | K: Nội dung thu/chi | L: Người thu/chi | M: Note
+// (Hoặc tự động tìm dòng tiêu đề có chữ "STT" và "Ngày")
+
+function doGet(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+  var data = sheet.getDataRange().getValues();
+  var headerRowIndex = -1;
+  var sttColIndex = 0;
+
+  // Tìm dòng tiêu đề chứa "STT"
+  for (var r = 0; r < Math.min(data.length, 15); r++) {
+    for (var c = 0; c < data[r].length; c++) {
+      if (String(data[r][c]).trim().toUpperCase() === 'STT') {
+        headerRowIndex = r;
+        sttColIndex = c;
+        break;
+      }
+    }
+    if (headerRowIndex !== -1) break;
+  }
+
+  if (headerRowIndex === -1) {
+    headerRowIndex = 0;
+    sttColIndex = 0;
+  }
+
+  var records = [];
+  for (var i = headerRowIndex + 1; i < data.length; i++) {
+    var row = data[i];
+    var stt = row[sttColIndex];
+    var ngayRaw = row[sttColIndex + 1];
+    var nghiepVu = row[sttColIndex + 2];
+    var tongTien = row[sttColIndex + 3];
+    var noiDung = row[sttColIndex + 4];
+    var nguoi = row[sttColIndex + 5];
+    var note = row[sttColIndex + 6];
+
+    // Bỏ qua dòng trống hoàn toàn
+    if (!ngayRaw && !noiDung && !tongTien) continue;
+
+    var ngayStr = '';
+    if (ngayRaw instanceof Date) {
+      ngayStr = Utilities.formatDate(ngayRaw, Session.getScriptTimeZone(), 'dd/MM/yyyy');
+    } else {
+      ngayStr = String(ngayRaw || '').trim();
+    }
+
+    records.push({
+      stt: stt || (records.length + 1),
+      ngay: ngayStr,
+      nghiepVu: String(nghiepVu || 'Chi').trim(),
+      tongTien: tongTien,
+      noiDung: String(noiDung || '').trim(),
+      nguoi: String(nguoi || '').trim(),
+      note: String(note || '').trim()
+    });
+  }
+
+  return ContentService.createTextOutput(JSON.stringify({
+    status: 'success',
+    data: records
+  })).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  lock.tryLock(10000);
+  try {
+    var payload = JSON.parse(e.postData.contents);
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+    var data = sheet.getDataRange().getValues();
+    var headerRowIndex = 0;
+    var sttColIndex = 0;
+
+    for (var r = 0; r < Math.min(data.length, 15); r++) {
+      for (var c = 0; c < data[r].length; c++) {
+        if (String(data[r][c]).trim().toUpperCase() === 'STT') {
+          headerRowIndex = r;
+          sttColIndex = c;
+          break;
+        }
+      }
+    }
+
+    // Tìm dòng cuối cùng có dữ liệu ở cột Nội dung hoặc Ngày
+    var lastDataRow = headerRowIndex + 1;
+    var maxStt = 0;
+    for (var i = headerRowIndex + 1; i < data.length; i++) {
+      var sttVal = Number(data[i][sttColIndex]);
+      if (!isNaN(sttVal) && sttVal > maxStt) maxStt = sttVal;
+      if (data[i][sttColIndex + 1] || data[i][sttColIndex + 4]) {
+        lastDataRow = i + 1;
+      }
+    }
+
+    var newRow = lastDataRow + 1;
+    var nextStt = payload.stt || (maxStt + 1);
+    var amountVal = isNaN(Number(payload.tongTien)) ? payload.tongTien : Number(payload.tongTien);
+
+    sheet.getRange(newRow, sttColIndex + 1, 1, 7).setValues([[
+      nextStt,
+      payload.ngay,
+      payload.nghiepVu,
+      amountVal,
+      payload.noiDung,
+      payload.nguoi,
+      payload.note || ''
+    ]]);
+
+    return ContentService.createTextOutput(JSON.stringify({
+      status: 'success',
+      stt: nextStt
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({
+      status: 'error',
+      message: err.toString()
+    })).setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    lock.releaseLock();
+  }
+}</pre>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-3">
+                <button type="button" onclick="disconnectGoogleSheet()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-red-600 hover:bg-red-50 transition mr-auto">
+                    Ngắt kết nối (Dùng thử)
+                </button>
+                <button type="button" onclick="closeConfigModal()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-200/70 transition">
+                    Hủy
+                </button>
+                <button type="button" onclick="saveConfigUrl()" class="px-5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm transition">
+                    Lưu & Đồng Bộ Ngay
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. STATE & CONSTANTS
+        // ==========================================
+        const STORAGE_KEY_DATA = 'thuchi_transactions_v1';
+        const STORAGE_KEY_URL = 'thuchi_apps_script_url_v1';
+
+        // Dữ liệu mẫu khớp với ảnh bảng theo dõi của bạn để trải nghiệm ngay
+        const SAMPLE_DATA = [
+            { stt: 6, ngay: '02/12/2026', nghiepVu: 'Chi', tongTien: 3000000, noiDung: 'CỌC GIỮ MẶT BẰNG', nguoi: 'DỢN', note: '' },
+            { stt: 7, ngay: '02/12/2026', nghiepVu: 'Chi', tongTien: 1500000, noiDung: 'HS PHÁP LÝ KD', nguoi: 'DỢN', note: '' },
+            { stt: 8, ngay: '02/12/2026', nghiepVu: 'Chi', tongTien: 24000000, noiDung: 'CỌC M.BẰNG 1T CÒN LẠI', nguoi: 'DỢN', note: '' },
+            { stt: 9, ngay: '02/12/2026', nghiepVu: 'Chi', tongTien: 2387550, noiDung: 'VIỄN THÔNG C66-5-6', nguoi: 'DỢN', note: '' },
+            { stt: 10, ngay: '03/12/2026', nghiepVu: 'Chi', tongTien: 10000000, noiDung: 'CỌC ỨNG BẢNG HIỆU', nguoi: 'NHUNG', note: 'A DỢN CK 50tr' },
+            { stt: 11, ngay: '04/12/2026', nghiepVu: 'Chi', tongTien: 30000000, noiDung: 'ỨNG THỢ XÂY', nguoi: 'NHUNG', note: 'A DỢN CK 50tr' },
+            { stt: 12, ngay: '05/12/2026', nghiepVu: 'Chi', tongTien: 500000, noiDung: 'MUA GHẾ BỐ CHO CHÚ', nguoi: 'NHUNG', note: 'Ngày bắt đầu làm việc của chú Huệ bảo vệ' },
+            { stt: 13, ngay: '06/12/2026', nghiepVu: 'Chi', tongTien: 4000000, noiDung: 'TẠM ỨNG TIỀN MÁY TÍNH', nguoi: 'NHUNG', note: '' },
+            { stt: 14, ngay: '07/12/2026', nghiepVu: 'Chi', tongTien: 7500000, noiDung: 'TIỀN BẪY MỠ', nguoi: 'NHUNG', note: '' },
+            { stt: 15, ngay: '08/12/2026', nghiepVu: 'Chi', tongTien: 30000000, noiDung: 'VẬT TƯ NGĂN PHÒNG LẠNH', nguoi: 'NHUNG', note: 'A DỢN CK 100tr (+ tồn quỹ 17.540.000) = 117.540.000 đồng' },
+            { stt: 16, ngay: '08/12/2026', nghiepVu: 'Chi', tongTien: 10000000, noiDung: 'ỨNG MUA ỐNG NƯỚC', nguoi: 'NHUNG', note: '' },
+            { stt: 17, ngay: '08/12/2026', nghiepVu: 'Chi', tongTien: 240000, noiDung: 'PHÍ VẬN CHUYỂN', nguoi: 'NHUNG', note: '' },
+            { stt: 18, ngay: '09/12/2026', nghiepVu: 'Chi', tongTien: 15000000, noiDung: 'ỨNG LÀM MÁI CHE SAU', nguoi: 'NHUNG', note: 'Tồn: 92.300.000 đồng' },
+            { stt: 19, ngay: '10/12/2026', nghiepVu: 'Chi', tongTien: 7740000, noiDung: 'VẬT TƯ NHÀ VỆ SINH', nguoi: 'NHUNG', note: '' },
+            { stt: 20, ngay: '10/12/2026', nghiepVu: 'Chi', tongTien: 9120000, noiDung: 'MUA ĐIỆN THOẠI QUÁN', nguoi: 'NHUNG', note: '' },
+            { stt: 21, ngay: '10/12/2026', nghiepVu: 'Chi', tongTien: 20000000, noiDung: 'ỨNG COMPACT', nguoi: 'NHUNG', note: '' },
+            { stt: 22, ngay: '10/12/2026', nghiepVu: 'Chi', tongTien: 3625000, noiDung: '50% TIỀN ĐỒNG PHỤC', nguoi: 'NHUNG', note: 'Tồn 51.815.000 đồng' },
+            { stt: 23, ngay: '11/12/2026', nghiepVu: 'Chi', tongTien: 'XXX', noiDung: '', nguoi: '', note: 'Anh Tý bắt đầu làm việc' },
+            { stt: 24, ngay: '12/11/2026', nghiepVu: 'Chi', tongTien: 30000000, noiDung: 'ƯNG TIỀN VẬT TƯ', nguoi: 'NHUNG', note: 'Nhung' }
+        ];
+
+        let transactions = [];
+        let scriptUrl = localStorage.getItem(STORAGE_KEY_URL) || '';
+        let autoUppercase = true;
+        let isTextAmountMode = false;
+
+        // ==========================================
+        // 2. INITIALIZATION
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            initDefaultDate();
+            setupFormListeners();
+            updateConnectionUI();
+
+            if (scriptUrl) {
+                // Nếu đã cấu hình URL Google Sheet -> Tải dữ liệu thực tế từ Sheet
+                syncFromGoogleSheet(false);
+            } else {
+                // Chế độ dùng thử: tải từ localStorage hoặc nạp dữ liệu mẫu lần đầu
+                const saved = localStorage.getItem(STORAGE_KEY_DATA);
+                if (saved) {
+                    try {
+                        transactions = JSON.parse(saved);
+                    } catch (e) {
+                        transactions = [...SAMPLE_DATA];
+                    }
+                } else {
+                    transactions = [...SAMPLE_DATA];
+                    saveLocalData();
+                }
+                document.getElementById('btn-reset-demo').classList.remove('hidden');
+                renderAll();
+            }
+        });
+
+        function initDefaultDate() {
+            const today = new Date();
+            const yyyy = today.getFullYear();
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const dd = String(today.getDate()).padStart(2, '0');
+            document.getElementById('input-date').value = `${yyyy}-${mm}-${dd}`;
+        }
+
+        function saveLocalData() {
+            localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(transactions));
+        }
+
+        // ==========================================
+        // 3. FORM CONTROLS & INTERACTIONS
+        // ==========================================
+        function setTransactionType(type) {
+            document.getElementById('input-type').value = type;
+            const btnChi = document.getElementById('btn-type-chi');
+            const btnThu = document.getElementById('btn-type-thu');
+
+            if (type === 'Chi') {
+                btnChi.className = 'py-2 px-3 rounded-lg text-sm font-bold flex items-center justify-center gap-1.5 transition shadow-sm bg-orange-600 text-white';
+                btnThu.className = 'py-2 px-3 rounded-lg text-sm font-bold flex items-center justify-center gap-1.5 transition text-slate-600 hover:text-slate-900';
+            } else {
+                btnThu.className = 'py-2 px-3 rounded-lg text-sm font-bold flex items-center justify-center gap-1.5 transition shadow-sm bg-emerald-600 text-white';
+                btnChi.className = 'py-2 px-3 rounded-lg text-sm font-bold flex items-center justify-center gap-1.5 transition text-slate-600 hover:text-slate-900';
+            }
+        }
+
+        function toggleAmountMode() {
+            isTextAmountMode = document.getElementById('toggle-text-amount').checked;
+            const amountInput = document.getElementById('input-amount');
+            const suffix = document.getElementById('currency-suffix');
+
+            if (isTextAmountMode) {
+                amountInput.value = 'XXX';
+                amountInput.setAttribute('inputmode', 'text');
+                amountInput.placeholder = 'Nhập chữ (VD: XXX, Đang báo giá...)';
+                suffix.classList.add('hidden');
+            } else {
+                amountInput.value = '';
+                amountInput.setAttribute('inputmode', 'numeric');
+                amountInput.placeholder = 'VD: 3,000,000';
+                suffix.classList.remove('hidden');
+            }
+            amountInput.focus();
+        }
+
+        function toggleAutoUppercase() {
+            autoUppercase = !autoUppercase;
+            const btn = document.getElementById('btn-uppercase-toggle');
+            const label = document.getElementById('uppercase-label');
+            const contentInput = document.getElementById('input-content');
+
+            if (autoUppercase) {
+                btn.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300 transition';
+                label.textContent = 'Tự động IN HOA: BẬT';
+                contentInput.classList.add('uppercase');
+                contentInput.value = contentInput.value.toUpperCase();
+            } else {
+                btn.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-300 transition';
+                label.textContent = 'Tự động IN HOA: TẮT';
+                contentInput.classList.remove('uppercase');
+            }
+        }
+
+        function selectPerson(name) {
+            const input = document.getElementById('input-person');
+            input.value = name;
+            document.querySelectorAll('.person-chip').forEach(chip => {
+                if (chip.textContent.trim() === name) {
+                    chip.className = 'person-chip px-3 py-1.5 rounded-lg text-xs font-bold border border-amber-500 bg-amber-500 text-white shadow-sm transition';
+                } else {
+                    chip.className = 'person-chip px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-slate-100 text-slate-700 hover:bg-amber-50 hover:border-amber-300 transition';
+                }
+            });
+        }
+
+        function setupFormListeners() {
+            // Auto format thousands separator for amount
+            const amountInput = document.getElementById('input-amount');
+            amountInput.addEventListener('input', (e) => {
+                if (isTextAmountMode) return;
+                const rawDigits = e.target.value.replace(/\D/g, '');
+                if (!rawDigits) {
+                    e.target.value = '';
+                    return;
+                }
+                e.target.value = Number(rawDigits).toLocaleString('en-US');
+            });
+
+            // Auto uppercase content if enabled
+            const contentInput = document.getElementById('input-content');
+            contentInput.addEventListener('input', (e) => {
+                if (autoUppercase) {
+                    const start = e.target.selectionStart;
+                    const end = e.target.selectionEnd;
+                    e.target.value = e.target.value.toUpperCase();
+                    e.target.setSelectionRange(start, end);
+                }
+            });
+
+            // Auto uppercase person input
+            const personInput = document.getElementById('input-person');
+            personInput.addEventListener('input', (e) => {
+                const start = e.target.selectionStart;
+                const end = e.target.selectionEnd;
+                e.target.value = e.target.value.toUpperCase();
+                e.target.setSelectionRange(start, end);
+
+                // Highlight chip if matches
+                const val = e.target.value.trim();
+                document.querySelectorAll('.person-chip').forEach(chip => {
+                    if (chip.textContent.trim() === val) {
+                        chip.className = 'person-chip px-3 py-1.5 rounded-lg text-xs font-bold border border-amber-500 bg-amber-500 text-white shadow-sm transition';
+                    } else {
+                        chip.className = 'person-chip px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-slate-100 text-slate-700 hover:bg-amber-50 hover:border-amber-300 transition';
+                    }
+                });
+            });
+
+            // Form Submit
+            document.getElementById('transaction-form').addEventListener('submit', handleFormSubmit);
+        }
+
+        // ==========================================
+        // 4. FORM SUBMISSION & GOOGLE SHEETS SYNC
+        // ==========================================
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+
+            const rawDate = document.getElementById('input-date').value; // yyyy-mm-dd
+            const nghiepVu = document.getElementById('input-type').value;
+            const rawAmount = document.getElementById('input-amount').value.trim();
+            let noiDung = document.getElementById('input-content').value.trim();
+            const nguoi = document.getElementById('input-person').value.trim().toUpperCase();
+            const note = document.getElementById('input-note').value.trim();
+
+            if (!rawDate || !rawAmount || !noiDung || !nguoi) {
+                showToast('Vui lòng điền đầy đủ các trường bắt buộc!', 'error');
+                return;
+            }
+
+            if (autoUppercase) {
+                noiDung = noiDung.toUpperCase();
+            }
+
+            // Format date yyyy-mm-dd -> dd/MM/yyyy
+            const [y, m, d] = rawDate.split('-');
+            const formattedDate = `${d}/${m}/${y}`;
+
+            // Parse amount
+            let finalAmount;
+            if (isTextAmountMode) {
+                finalAmount = rawAmount;
+            } else {
+                const numeric = Number(rawAmount.replace(/,/g, ''));
+                if (isNaN(numeric) || numeric <= 0) {
+                    showToast('Số tiền không hợp lệ!', 'error');
+                    return;
+                }
+                finalAmount = numeric;
+            }
+
+            const nextStt = getNextStt();
+            const newRecord = {
+                stt: nextStt,
+                ngay: formattedDate,
+                nghiepVu: nghiepVu,
+                tongTien: finalAmount,
+                noiDung: noiDung,
+                nguoi: nguoi,
+                note: note
+            };
+
+            const btnSubmit = document.getElementById('btn-submit');
+            const btnText = document.getElementById('btn-submit-text');
+            btnSubmit.disabled = true;
+            btnSubmit.classList.add('opacity-75', 'cursor-not-allowed');
+            btnText.innerHTML = `<span class="loader mr-2"></span> Đang lưu dữ liệu...`;
+
+            try {
+                if (scriptUrl) {
+                    // Gửi POST lên Google Apps Script
+                    // Lưu ý: dùng text/plain để tránh lỗi CORS preflight với Google Apps Script
+                    const response = await fetch(scriptUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify(newRecord)
+                    });
+
+                    const result = await response.json();
+                    if (result.status === 'success') {
+                        if (result.stt) newRecord.stt = result.stt;
+                        transactions.push(newRecord);
+                        renderAll();
+                        resetFormAfterSuccess();
+                        updateLastSyncTime();
+                        showToast(`Đã lưu giao dịch #${newRecord.stt} lên Google Sheet!`, 'success');
+                    } else {
+                        throw new Error(result.message || 'Lỗi từ Google Apps Script');
+                    }
+                } else {
+                    // Chế độ dùng thử (lưu vào localStorage)
+                    await new Promise(r => setTimeout(r, 350)); // Hiệu ứng mượt
+                    transactions.push(newRecord);
+                    saveLocalData();
+                    renderAll();
+                    resetFormAfterSuccess();
+                    showToast(`Đã lưu giao dịch #${newRecord.stt} (Chế độ dùng thử)`, 'success');
+                }
+            } catch (error) {
+                console.error('Save error:', error);
+                showToast('Lỗi khi lưu lên Google Sheet: ' + error.message, 'error');
+            } finally {
+                btnSubmit.disabled = false;
+                btnSubmit.classList.remove('opacity-75', 'cursor-not-allowed');
+                btnText.textContent = scriptUrl ? 'Lưu lên Google Sheet' : 'Lưu giao dịch (Dùng thử)';
+            }
+        }
+
+        function resetFormAfterSuccess() {
+            document.getElementById('input-amount').value = isTextAmountMode ? 'XXX' : '';
+            document.getElementById('input-content').value = '';
+            document.getElementById('input-note').value = '';
+            // Giữ nguyên Ngày và Người thu/chi để tiện nhập liên tiếp nhiều hóa đơn của cùng 1 người
+        }
+
+        async function syncFromGoogleSheet(showNotification = true) {
+            if (!scriptUrl) {
+                if (showNotification) {
+                    showToast('Bạn đang ở chế độ dùng thử. Hãy kết nối Google Sheet để tải dữ liệu trực tuyến.', 'info');
+                }
+                return;
+            }
+
+            const refreshIcon = document.getElementById('refresh-icon');
+            refreshIcon.classList.add('animate-spin');
+
+            try {
+                const response = await fetch(scriptUrl);
+                const result = await response.json();
+
+                if (result.status === 'success' && Array.isArray(result.data)) {
+                    transactions = result.data;
+                    renderAll();
+                    updateLastSyncTime();
+                    if (showNotification) {
+                        showToast(`Đã tải thành công ${transactions.length} dòng từ Google Sheet!`, 'success');
+                    }
+                } else {
+                    throw new Error(result.message || 'Dữ liệu trả về không đúng định dạng');
+                }
+            } catch (error) {
+                console.error('Fetch error:', error);
+                showToast('Không thể tải dữ liệu từ Sheet. Kiểm tra lại URL hoặc quyền truy cập Web App.', 'error');
+            } finally {
+                refreshIcon.classList.remove('animate-spin');
+            }
+        }
+
+        // ==========================================
+        // 5. CALCULATIONS & RENDERING
+        // ==========================================
+        function getNextStt() {
+            if (!transactions.length) return 1;
+            const maxStt = transactions.reduce((max, item) => {
+                const n = Number(item.stt);
+                return !isNaN(n) && n > max ? n : max;
+            }, 0);
+            return maxStt + 1;
+        }
+
+        function parseNumericAmount(val) {
+            if (typeof val === 'number') return isNaN(val) ? 0 : val;
+            if (!val) return 0;
+            const cleaned = String(val).replace(/[,.\sđVNĐ]/gi, '');
+            const num = Number(cleaned);
+            return isNaN(num) ? 0 : num;
+        }
+
+        function formatCurrency(num) {
+            return Number(num || 0).toLocaleString('en-US') + ' đ';
+        }
+
+        function renderAll() {
+            updateKPIsAndStaff();
+            updatePersonFilterOptions();
+            renderTransactionsTable();
+            document.getElementById('next-stt-badge').textContent = `STT tiếp theo: #${getNextStt()}`;
+        }
+
+        function updateKPIsAndStaff() {
+            let totalThu = 0;
+            let totalChi = 0;
+
+            // Khởi tạo mặc định 3 nhân sự chính như bảng mẫu + tự động thêm người phát sinh
+            const staffMap = new Map([
+                ['DỢN', { chi: 0, thu: 0 }],
+                ['NHUNG', { chi: 0, thu: 0 }],
+                ['TRÚC', { chi: 0, thu: 0 }]
+            ]);
+
+            transactions.forEach(item => {
+                const amount = parseNumericAmount(item.tongTien);
+                const type = String(item.nghiepVu || '').trim().toLowerCase();
+                const person = String(item.nguoi || '').trim().toUpperCase();
+
+                if (type === 'thu') {
+                    totalThu += amount;
+                    if (person) {
+                        if (!staffMap.has(person)) staffMap.set(person, { chi: 0, thu: 0 });
+                        staffMap.get(person).thu += amount;
+                    }
+                } else {
+                    totalChi += amount;
+                    if (person) {
+                        if (!staffMap.has(person)) staffMap.set(person, { chi: 0, thu: 0 });
+                        staffMap.get(person).chi += amount;
+                    }
+                }
+            });
+
+            const tonQuy = totalThu - totalChi;
+
+            // Update KPI Cards
+            document.getElementById('kpi-thu').textContent = formatCurrency(totalThu);
+            document.getElementById('kpi-chi').textContent = formatCurrency(totalChi);
+
+            const tonEl = document.getElementById('kpi-ton');
+            const tonCard = document.getElementById('kpi-ton-card');
+            const tonIconBg = document.getElementById('kpi-ton-icon-bg');
+            const tonSub = document.getElementById('kpi-ton-sub');
+
+            tonEl.textContent = formatCurrency(tonQuy);
+
+            if (tonQuy < 0) {
+                tonCard.className = 'bg-red-50/90 rounded-2xl p-4 border border-red-200 shadow-sm flex flex-col justify-between transition-colors';
+                tonEl.className = 'text-xl sm:text-2xl font-extrabold text-red-600 tracking-tight';
+                tonIconBg.className = 'w-8 h-8 rounded-lg bg-red-100 text-red-600 flex items-center justify-center';
+                tonSub.textContent = 'Cảnh báo: Chi đang vượt Thu';
+                tonSub.className = 'text-[11px] text-red-500 font-semibold mt-0.5';
+            } else {
+                tonCard.className = 'bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between transition-colors';
+                tonEl.className = 'text-xl sm:text-2xl font-extrabold text-blue-700 tracking-tight';
+                tonIconBg.className = 'w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center';
+                tonSub.textContent = 'Số dư quỹ dương';
+                tonSub.className = 'text-[11px] text-slate-400 mt-0.5';
+            }
+
+            // Update Staff Summary Table
+            const staffBody = document.getElementById('staff-summary-body');
+            staffBody.innerHTML = '';
+
+            staffMap.forEach((stats, name) => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition';
+                tr.innerHTML = `
+                    <td class="py-3 px-4 font-bold text-slate-900">${escapeHtml(name)}</td>
+                    <td class="py-3 px-4 text-right font-semibold text-slate-700">${formatCurrency(stats.chi)}</td>
+                    <td class="py-3 px-4 text-right font-semibold ${stats.thu > 0 ? 'text-emerald-600' : 'text-slate-400'}">${formatCurrency(stats.thu)}</td>
+                `;
+                staffBody.appendChild(tr);
+            });
+        }
+
+        function updatePersonFilterOptions() {
+            const select = document.getElementById('filter-person');
+            const currentVal = select.value;
+            const people = new Set(['DỢN', 'NHUNG', 'TRÚC']);
+
+            transactions.forEach(t => {
+                const p = String(t.nguoi || '').trim().toUpperCase();
+                if (p) people.add(p);
+            });
+
+            select.innerHTML = '<option value="ALL">Người thu/chi: Tất cả</option>';
+            people.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p;
+                opt.textContent = `Người thu/chi: ${p}`;
+                select.appendChild(opt);
+            });
+
+            if ([...people, 'ALL'].includes(currentVal)) {
+                select.value = currentVal;
+            }
+        }
+
+        function renderTransactionsTable() {
+            const searchQuery = document.getElementById('filter-search').value.trim().toLowerCase();
+            const personFilter = document.getElementById('filter-person').value;
+            const typeFilter = document.getElementById('filter-type').value;
+
+            const filtered = transactions.filter(item => {
+                const matchPerson = personFilter === 'ALL' || String(item.nguoi || '').trim().toUpperCase() === personFilter;
+                const matchType = typeFilter === 'ALL' || String(item.nghiepVu || '').trim().toLowerCase() === typeFilter.toLowerCase();
+
+                const searchPool = `${item.stt} ${item.ngay} ${item.noiDung} ${item.nguoi} ${item.note} ${item.tongTien}`.toLowerCase();
+                const matchSearch = !searchQuery || searchPool.includes(searchQuery);
+
+                return matchPerson && matchType && matchSearch;
+            });
+
+            document.getElementById('table-count-label').textContent = `Hiển thị ${filtered.length} / ${transactions.length} giao dịch`;
+
+            const tbody = document.getElementById('transactions-tbody');
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="py-12 text-center text-slate-400">
+                            <div class="flex flex-col items-center gap-2">
+                                <i data-lucide="inbox" class="w-8 h-8 text-slate-300"></i>
+                                <p class="text-sm font-medium">Không tìm thấy giao dịch nào phù hợp</p>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            // Hiển thị theo thứ tự mới nhất lên trên hoặc theo STT tăng dần giống Sheet (ở đây giữ thứ tự giống Sheet, cuộn xuống dưới là mới nhất)
+            tbody.innerHTML = filtered.map(item => {
+                const isThu = String(item.nghiepVu || '').trim().toLowerCase() === 'thu';
+                const badgeClass = isThu
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : 'bg-orange-50 text-orange-700 border-orange-200';
+
+                // Format tổng tiền (số thì thêm đ, chữ như XXX thì giữ nguyên)
+                const rawAmount = item.tongTien;
+                const isNumeric = typeof rawAmount === 'number' || (!isNaN(Number(String(rawAmount).replace(/,/g, ''))) && String(rawAmount).trim() !== '');
+                const formattedAmount = isNumeric
+                    ? `${Number(String(rawAmount).replace(/,/g, '')).toLocaleString('en-US')} đ`
+                    : escapeHtml(String(rawAmount || ''));
+
+                return `
+                    <tr class="hover:bg-amber-50/40 transition">
+                        <td class="py-3 px-3 text-center">
+                            <span class="inline-block min-w-[28px] px-1.5 py-0.5 rounded bg-blue-600 text-white text-xs font-bold">
+                                ${escapeHtml(String(item.stt || ''))}
+                            </span>
+                        </td>
+                        <td class="py-3 px-3 text-slate-700 font-medium whitespace-nowrap">${escapeHtml(String(item.ngay || ''))}</td>
+                        <td class="py-3 px-3 whitespace-nowrap">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border ${badgeClass}">
+                                ${isThu ? 'Thu' : 'Chi'}
+                            </span>
+                        </td>
+                        <td class="py-3 px-3 text-right font-bold whitespace-nowrap ${isThu ? 'text-emerald-600' : 'text-slate-900'}">
+                            ${formattedAmount}
+                        </td>
+                        <td class="py-3 px-4 font-semibold text-slate-800">${escapeHtml(String(item.noiDung || ''))}</td>
+                        <td class="py-3 px-3 font-bold text-slate-700 whitespace-nowrap">${escapeHtml(String(item.nguoi || ''))}</td>
+                        <td class="py-3 px-4 text-slate-500 text-xs max-w-xs">${escapeHtml(String(item.note || ''))}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // 6. CONFIGURATION MODAL & UTILITIES
+        // ==========================================
+        function openConfigModal() {
+            document.getElementById('apps-script-url').value = scriptUrl;
+            document.getElementById('config-modal').classList.remove('hidden');
+        }
+
+        function closeConfigModal() {
+            document.getElementById('config-modal').classList.add('hidden');
+        }
+
+        function saveConfigUrl() {
+            const inputUrl = document.getElementById('apps-script-url').value.trim();
+            if (inputUrl && !inputUrl.startsWith('https://script.google.com/')) {
+                showToast('URL không hợp lệ! URL phải bắt đầu bằng https://script.google.com/...', 'error');
+                return;
+            }
+
+            scriptUrl = inputUrl;
+            if (scriptUrl) {
+                localStorage.setItem(STORAGE_KEY_URL, scriptUrl);
+                document.getElementById('btn-reset-demo').classList.add('hidden');
+                updateConnectionUI();
+                closeConfigModal();
+                syncFromGoogleSheet(true);
+            } else {
+                disconnectGoogleSheet();
+            }
+        }
+
+        function disconnectGoogleSheet() {
+            scriptUrl = '';
+            localStorage.removeItem(STORAGE_KEY_URL);
+            const saved = localStorage.getItem(STORAGE_KEY_DATA);
+            transactions = saved ? JSON.parse(saved) : [...SAMPLE_DATA];
+            document.getElementById('btn-reset-demo').classList.remove('hidden');
+            updateConnectionUI();
+            renderAll();
+            closeConfigModal();
+            showToast('Đã chuyển sang chế độ dùng thử (lưu trên trình duyệt).', 'info');
+        }
+
+        function resetDemoData() {
+            transactions = [...SAMPLE_DATA];
+            saveLocalData();
+            renderAll();
+            showToast('Đã khôi phục dữ liệu mẫu ban đầu!', 'success');
+        }
+
+        function updateConnectionUI() {
+            const badge = document.getElementById('connection-badge');
+            const dot = document.getElementById('status-dot');
+            const text = document.getElementById('status-text');
+            const submitText = document.getElementById('btn-submit-text');
+
+            if (scriptUrl) {
+                badge.className = 'cursor-pointer flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition';
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+                text.textContent = 'Đã kết nối Sheet';
+                submitText.textContent = 'Lưu lên Google Sheet';
+            } else {
+                badge.className = 'cursor-pointer flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition';
+                dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+                text.textContent = 'Chế độ dùng thử';
+                submitText.textContent = 'Lưu giao dịch (Dùng thử)';
+            }
+        }
+
+        function updateLastSyncTime() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            document.getElementById('footer-sync-time').textContent = `Đồng bộ lần cuối lúc ${timeStr}`;
+        }
+
+        function copyAppsScriptCode() {
+            const codeEl = document.getElementById('apps-script-template');
+            const textArea = document.createElement('textarea');
+            textArea.value = codeEl.textContent;
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                const btnText = document.getElementById('copy-btn-text');
+                btnText.textContent = 'Đã sao chép!';
+                showToast('Đã sao chép mã Google Apps Script!', 'success');
+                setTimeout(() => {
+                    btnText.textContent = 'Sao chép mã';
+                }, 2000);
+            } catch (err) {
+                showToast('Không thể sao chép tự động, vui lòng bôi đen và copy thủ công.', 'error');
+            }
+            document.body.removeChild(textArea);
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            let colors = 'bg-slate-900 text-white border-slate-700';
+            let iconName = 'info';
+            if (type === 'success') {
+                colors = 'bg-emerald-600 text-white border-emerald-500';
+                iconName = 'check-circle-2';
+            } else if (type === 'error') {
+                colors = 'bg-red-600 text-white border-red-500';
+                iconName = 'alert-circle';
+            }
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium transition-all duration-300 translate-y-2 opacity-0 ${colors}`;
+            toast.innerHTML = `
+                <i data-lucide="${iconName}" class="w-4 h-4 shrink-0"></i>
+                <span class="flex-1">${escapeHtml(message)}</span>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function escapeHtml(str) {
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
