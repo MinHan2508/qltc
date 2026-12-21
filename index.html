@@ -1,0 +1,2126 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <title>Quản Lý Thu Chi Nội Bộ</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #1e40af;
+      --primary-light: #eff6ff;
+      --thu-bg: #ecfdf5;
+      --thu-border: #6ee7b7;
+      --thu-text: #047857;
+      --thu-solid: #059669;
+      --chi-bg: #fff7ed;
+      --chi-border: #fdba74;
+      --chi-text: #c2410c;
+      --chi-solid: #ea580c;
+      --quy-bg: #eff6ff;
+      --quy-border: #93c5fd;
+      --quy-text: #1d4ed8;
+      --quy-solid: #2563eb;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --radius: 14px;
+      --shadow: 0 1px 3px rgba(15,23,42,.06), 0 4px 12px rgba(15,23,42,.04);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    button, input, select, textarea { font-family: inherit; font-size: 16px; }
+    button { cursor: pointer; border: none; background: none; color: inherit; }
+
+    /* ===== UTILITIES ===== */
+    .hidden { display: none !important; }
+    .mono { font-variant-numeric: tabular-nums; }
+    .muted { color: var(--muted); }
+    .small { font-size: 13px; }
+    .xs { font-size: 12px; }
+    .bold { font-weight: 700; }
+    .flex { display: flex; align-items: center; }
+    .between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .wrap { flex-wrap: wrap; }
+    .gap-1 { gap: 6px; }
+    .gap-2 { gap: 10px; }
+    .w-full { width: 100%; }
+
+    /* ===== BUTTONS ===== */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 44px; padding: 0 16px; border-radius: 11px;
+      font-weight: 600; font-size: 14px; transition: .16s ease;
+      white-space: nowrap;
+    }
+    .btn:active { transform: scale(.98); }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: #1e3a8a; }
+    .btn-thu { background: var(--thu-solid); color: #fff; }
+    .btn-chi { background: var(--chi-solid); color: #fff; }
+    .btn-quy { background: var(--quy-solid); color: #fff; }
+    .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
+    .btn-outline:hover { background: #f8fafc; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-soft-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+    .btn-soft-primary { background: var(--primary-light); color: var(--primary); border: 1px solid #bfdbfe; }
+    .btn-sm { min-height: 36px; padding: 0 12px; font-size: 13px; border-radius: 9px; }
+    .btn-icon { width: 40px; min-height: 40px; padding: 0; border-radius: 10px; }
+
+    /* ===== LOGIN POPUP MODAL ===== */
+    #loginScreen {
+      position: fixed; inset: 0; z-index: 120; overflow-y: auto;
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px 16px; background: rgba(15,23,42,.62); backdrop-filter: blur(4px);
+    }
+    .login-card {
+      width: 100%; max-width: 400px; background: #fff; border-radius: 20px;
+      padding: 24px 20px; box-shadow: 0 24px 60px rgba(0,0,0,.32);
+    }
+    .login-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .login-logo {
+      width: 46px; height: 46px; border-radius: 14px;
+      background: linear-gradient(135deg, #1e40af, #059669);
+      color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 19px; flex-shrink: 0;
+    }
+    .login-title { font-size: 19px; font-weight: 800; margin: 0; }
+    .login-sub { font-size: 12.5px; color: var(--muted); margin: 2px 0 0; }
+    .login-sheet-box {
+      margin-top: 12px; padding: 12px; background: #f8fafc;
+      border: 1px solid var(--border); border-radius: 12px;
+    }
+    .mode-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+      border-radius: 999px; font-size: 12px; font-weight: 600;
+    }
+    .mode-live { background: #dcfce7; color: #166534; }
+    .mode-demo { background: #fef3c7; color: #92400e; }
+
+    /* ===== FORMS ===== */
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 6px;
+    }
+    .req { color: var(--danger); margin-left: 2px; }
+    .input, .select, .textarea {
+      width: 100%; min-height: 46px; padding: 10px 13px;
+      border: 1.5px solid #cbd5e1; border-radius: 11px;
+      background: #fff; color: var(--text); outline: none;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .textarea { min-height: 70px; resize: vertical; }
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(30,64,175,.12);
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 520px) { .grid-2-sm { grid-template-columns: 1fr; } }
+
+    /* ===== APP HEADER ===== */
+    .app-header {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(255,255,255,.94); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-inner {
+      max-width: 1120px; margin: 0 auto; padding: 10px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .brand-mini { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .logo-mini {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, #1e40af, #059669);
+      color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 15px; flex-shrink: 0;
+    }
+    .brand-text { min-width: 0; }
+    .brand-text h1 { font-size: 15px; font-weight: 800; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sync-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; }
+    .dot-ok { background: #16a34a; }
+    .dot-demo { background: #d97706; }
+
+    .desktop-nav { display: flex; align-items: center; gap: 6px; }
+    .nav-btn {
+      padding: 8px 13px; border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--muted);
+      transition: .15s;
+    }
+    .nav-btn:hover { background: #f1f5f9; color: var(--text); }
+    .nav-btn.active { background: var(--primary-light); color: var(--primary); }
+
+    /* ===== MAIN CONTAINER ===== */
+    .container {
+      max-width: 1120px; margin: 0 auto;
+      padding: 14px 14px calc(86px + var(--safe-bottom));
+    }
+    @media (min-width: 769px) { .container { padding-bottom: 32px; } }
+
+    /* ===== KPI STRIP ===== */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px;
+    }
+    .kpi-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 13px; padding: 11px 12px; box-shadow: var(--shadow);
+    }
+    .kpi-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .3px; color: var(--muted); }
+    .kpi-val { font-size: 16px; font-weight: 800; margin-top: 3px; word-break: break-word; }
+    @media (max-width: 480px) {
+      .kpi-card { padding: 9px 10px; }
+      .kpi-val { font-size: 13.5px; }
+    }
+    .kpi-thu .kpi-val { color: var(--thu-solid); }
+    .kpi-chi .kpi-val { color: var(--chi-solid); }
+    .kpi-ton .kpi-val.neg { color: var(--danger); }
+    .kpi-ton .kpi-val.pos { color: var(--primary); }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); box-shadow: var(--shadow);
+    }
+
+    /* ===== 2-SLIDE SWITCHER ===== */
+    .slide-tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: #e2e8f0; padding: 4px; border-radius: 13px; margin: 12px 0;
+      max-width: 560px; margin-left: auto; margin-right: auto;
+    }
+    .slide-tab {
+      min-height: 40px; border-radius: 10px; font-weight: 700; font-size: 14px;
+      color: #475569; transition: .2s;
+    }
+    .slide-tab.active {
+      background: #fff; color: var(--primary); box-shadow: 0 2px 6px rgba(15,23,42,.08);
+    }
+
+    @keyframes slideInRight { from { opacity: 0; transform: translateX(26px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes slideInLeft  { from { opacity: 0; transform: translateX(-26px); } to { opacity: 1; transform: translateX(0); } }
+    .anim-right { animation: slideInRight .24s ease; }
+    .anim-left  { animation: slideInLeft .24s ease; }
+
+    /* ===== FORM THEME ===== */
+    .tx-form-card {
+      max-width: 640px; margin: 0 auto; padding: 18px 16px;
+      border-radius: 18px; border: 2px solid var(--chi-border);
+      background: var(--chi-bg); box-shadow: var(--shadow);
+      transition: background .25s ease, border-color .25s ease;
+    }
+    .tx-form-card.theme-thu { background: var(--thu-bg); border-color: var(--thu-border); }
+    .tx-form-card.theme-chi { background: var(--chi-bg); border-color: var(--chi-border); }
+    .tx-form-card.theme-quy { background: var(--quy-bg); border-color: var(--quy-border); }
+
+    .type-switch {
+      display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 16px;
+    }
+    .type-btn {
+      min-height: 44px; border-radius: 12px; font-weight: 700; font-size: 14px;
+      background: rgba(255,255,255,.75); border: 1.5px solid #cbd5e1; color: #475569;
+      transition: .16s;
+    }
+    .type-btn.active-chi { background: var(--chi-solid); border-color: var(--chi-solid); color: #fff; box-shadow: 0 4px 10px rgba(234,88,12,.25); }
+    .type-btn.active-thu { background: var(--thu-solid); border-color: var(--thu-solid); color: #fff; box-shadow: 0 4px 10px rgba(5,150,105,.25); }
+    .type-btn.active-quy { background: var(--quy-solid); border-color: var(--quy-solid); color: #fff; box-shadow: 0 4px 10px rgba(37,99,235,.25); }
+
+    .amount-input { font-size: 22px !important; font-weight: 800; letter-spacing: .3px; }
+    .theme-thu .amount-input { color: var(--thu-text); }
+    .theme-chi .amount-input { color: var(--chi-text); }
+    .theme-quy .amount-input { color: var(--quy-text); }
+
+    .quick-chips {
+      display: flex; gap: 6px; overflow-x: auto; padding-top: 8px; padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .quick-chips::-webkit-scrollbar { display: none; }
+    .chip {
+      flex-shrink: 0; padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+      background: #fff; border: 1px solid #cbd5e1; color: #334155;
+    }
+    .chip:active { background: #e2e8f0; }
+
+    .date-warn {
+      margin-top: 6px; padding: 7px 10px; border-radius: 9px;
+      background: #fef3c7; border: 1px solid #fcd34d; color: #92400e;
+      font-size: 12.5px; font-weight: 600;
+    }
+
+    .submit-row { margin-top: 16px; display: flex; gap: 8px; }
+    .submit-main { flex: 1; min-height: 50px; font-size: 15.5px; font-weight: 800; border-radius: 13px; }
+
+    /* ===== FILTER PANEL ===== */
+    .filter-card { padding: 14px; margin-bottom: 12px; }
+    .preset-row { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 10px; scrollbar-width: none; }
+    .preset-row::-webkit-scrollbar { display: none; }
+    .preset-btn {
+      flex-shrink: 0; padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      background: #f1f5f9; color: #475569; border: 1px solid transparent;
+    }
+    .preset-btn.active { background: var(--primary-light); color: var(--primary); border-color: #93c5fd; }
+    .filter-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    @media (max-width: 768px) { .filter-grid { grid-template-columns: 1fr 1fr; } }
+    .filter-grid .input, .filter-grid .select { min-height: 42px; font-size: 14px; padding: 8px 10px; }
+
+    /* ===== TRANSACTION LIST ===== */
+    .table-wrap { overflow-x: auto; }
+    table.data-table { width: 100%; border-collapse: collapse; min-width: 880px; font-size: 13.5px; }
+    table.data-table th {
+      background: #9a6b00; color: #fff; font-weight: 700; font-size: 12.5px;
+      padding: 10px 10px; text-align: left; white-space: nowrap;
+    }
+    table.data-table td { padding: 10px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: top; }
+    table.data-table tr:hover td { background: #f8fafc; }
+    .badge {
+      display: inline-flex; align-items: center; padding: 3px 9px;
+      border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+    .badge-thu { background: #dcfce7; color: #166534; }
+    .badge-chi { background: #ffedd5; color: #9a3412; }
+    .badge-quy { background: #dbeafe; color: #1e40af; }
+    .badge-log-add { background: #dcfce7; color: #166534; }
+    .badge-log-edit { background: #fef3c7; color: #92400e; }
+    .badge-log-del { background: #fee2e2; color: #991b1b; }
+    .badge-log-sys { background: #e2e8f0; color: #334155; }
+
+    .mobile-cards { display: none; padding: 10px; }
+    .tx-card {
+      background: #fff; border: 1px solid var(--border); border-left: 4px solid #cbd5e1;
+      border-radius: 13px; padding: 12px; margin-bottom: 10px;
+    }
+    .tx-card.card-thu { border-left-color: var(--thu-solid); }
+    .tx-card.card-chi { border-left-color: var(--chi-solid); }
+    .tx-card.card-quy { border-left-color: var(--quy-solid); }
+    .tx-card-content { font-size: 14.5px; font-weight: 700; margin: 6px 0 5px; color: var(--text); word-break: break-word; }
+    .meta-pill {
+      display: inline-block; font-size: 12px; background: #f1f5f9; color: #334155;
+      padding: 2px 8px; border-radius: 6px;
+    }
+    .tx-card-note { font-size: 12.5px; color: var(--muted); font-style: italic; margin-top: 6px; word-break: break-word; }
+    .tx-card-actions {
+      display: flex; gap: 8px; margin-top: 10px; padding-top: 8px; border-top: 1px dashed #e2e8f0;
+    }
+
+    @media (max-width: 768px) {
+      .desktop-nav { display: none; }
+      .table-wrap { display: none; }
+      .mobile-cards { display: block; }
+      .hide-mobile { display: none !important; }
+    }
+    @media (min-width: 769px) {
+      .bottom-nav { display: none !important; }
+    }
+
+    /* ===== MOBILE BOTTOM NAV ===== */
+    .bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
+      background: rgba(255,255,255,.97); backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      padding: 6px 6px calc(6px + var(--safe-bottom));
+    }
+    .bnav-btn {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 2px; min-height: 48px; border-radius: 10px; font-size: 11px; font-weight: 700;
+      color: var(--muted);
+    }
+    .bnav-btn .ico { font-size: 18px; line-height: 1; }
+    .bnav-btn.active { color: var(--primary); background: var(--primary-light); }
+
+    /* ===== LOGS ===== */
+    .log-item { padding: 12px 14px; border-bottom: 1px solid #f1f5f9; }
+    .log-item:last-child { border-bottom: none; }
+    .log-detail { font-size: 13.5px; margin-top: 5px; word-break: break-word; color: #1e293b; }
+
+    /* ===== MODAL ===== */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 100; background: rgba(15,23,42,.52);
+      display: flex; align-items: flex-end; justify-content: center; padding: 0;
+    }
+    @media (min-width: 600px) { .modal-backdrop { align-items: center; padding: 16px; } }
+    .modal {
+      width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto;
+      background: #fff; border-radius: 20px 20px 0 0; padding: 18px 16px calc(20px + var(--safe-bottom));
+      box-shadow: 0 -10px 40px rgba(0,0,0,.18);
+    }
+    @media (min-width: 600px) { .modal { border-radius: 18px; padding: 20px; } }
+    .modal-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    }
+    .modal-head h3 { margin: 0; font-size: 17px; font-weight: 800; }
+
+    /* ===== TOAST & LOADING ===== */
+    #toastWrap {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 200;
+      display: flex; flex-direction: column; gap: 8px; width: min(92vw, 400px); pointer-events: none;
+    }
+    .toast {
+      padding: 11px 14px; border-radius: 12px; font-size: 13.5px; font-weight: 600;
+      color: #fff; box-shadow: 0 10px 25px rgba(0,0,0,.18); pointer-events: auto;
+    }
+    .toast-ok { background: #059669; }
+    .toast-err { background: #dc2626; }
+    .toast-info { background: #1e293b; }
+
+    .sync-notice {
+      position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 130;
+      display: flex; align-items: center; gap: 10px; width: min(94vw, 560px);
+      padding: 12px 14px; border: 1px solid; border-radius: 12px;
+      font-size: 13.5px; font-weight: 650; box-shadow: 0 10px 28px rgba(15,23,42,.18);
+    }
+    .sync-notice-loading { color: #1e40af; background: #eff6ff; border-color: #bfdbfe; }
+    .sync-notice-success { color: #166534; background: #f0fdf4; border-color: #86efac; }
+    .sync-notice-error { color: #991b1b; background: #fef2f2; border-color: #fecaca; }
+    .sync-notice-text { flex: 1; }
+    .sync-notice-spinner {
+      width: 16px; height: 16px; flex: 0 0 16px; border: 2px solid currentColor;
+      border-right-color: transparent; border-radius: 50%; animation: sync-spin .7s linear infinite;
+    }
+    .sync-notice-success .sync-notice-spinner,
+    .sync-notice-error .sync-notice-spinner { display: none; }
+    .sync-notice-close { font-size: 20px; line-height: 1; font-weight: 700; }
+    @keyframes sync-spin { to { transform: rotate(360deg); } }
+
+    .loading-bar {
+      position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 300;
+      background: linear-gradient(90deg, #1e40af, #059669, #ea580c);
+      animation: pulse 1s infinite alternate;
+    }
+    @keyframes pulse { from { opacity: .45; } to { opacity: 1; } }
+
+    .list-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border: 1px solid var(--border); border-radius: 11px; margin-bottom: 8px;
+      background: #fff;
+    }
+    .empty-state { text-align: center; padding: 34px 16px; color: var(--muted); font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div id="loadingBar" class="loading-bar hidden"></div>
+  <div id="toastWrap"></div>
+  <div id="syncNotice" class="sync-notice hidden" role="status" aria-live="polite" aria-atomic="true">
+    <span class="sync-notice-spinner" aria-hidden="true"></span>
+    <span id="syncNoticeText" class="sync-notice-text"></span>
+    <button type="button" id="syncRetryBtn" class="btn btn-outline btn-sm hidden" onclick="refreshAll()">Thử lại</button>
+    <button type="button" class="sync-notice-close hidden" onclick="hideSyncNotice()" aria-label="Đóng thông báo">×</button>
+  </div>
+
+  <!-- ======================== POPUP ĐĂNG NHẬP QUẢN LÝ ======================== -->
+  <section id="loginScreen" class="hidden" onclick="if(event.target.id==='loginScreen') closeLoginModal()">
+    <div class="login-card">
+      <div class="login-brand" style="justify-content:space-between;">
+        <div class="flex gap-2" style="min-width:0;">
+          <div class="login-logo">TC</div>
+          <div>
+            <h1 class="login-title">Đăng Nhập Quản Lý</h1>
+            <p class="login-sub">Sửa/Xóa, Nhân viên &amp; Nhật ký</p>
+          </div>
+        </div>
+        <button type="button" class="btn btn-outline btn-icon" onclick="closeLoginModal()" title="Đóng">✕</button>
+      </div>
+
+      <div style="margin-bottom: 12px;" class="between">
+        <span id="loginModeBadge" class="mode-pill mode-demo">Chế độ Demo (chưa gắn Sheet)</span>
+        <button type="button" class="small bold" style="color:var(--primary)" onclick="toggleLoginSheetBox()">Cấu hình Sheet</button>
+      </div>
+
+      <div id="loginSheetBox" class="login-sheet-box hidden">
+        <div class="field" style="margin-bottom:8px;">
+          <label>URL Google Apps Script (/exec)</label>
+          <input id="loginApiUrl" type="url" class="input" placeholder="https://script.google.com/macros/s/.../exec" style="min-height:42px;font-size:13.5px;" />
+        </div>
+        <div class="flex gap-1">
+          <button type="button" class="btn btn-primary btn-sm" style="flex:1" onclick="saveApiUrlFromLogin()">Lưu kết nối</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="clearApiUrlFromLogin()">Dùng Demo</button>
+        </div>
+        <div class="xs muted" style="margin-top:6px;">
+          * Dán URL triển khai Web App từ Google Sheet để đồng bộ dữ liệu thật.
+        </div>
+      </div>
+
+      <form id="loginForm" onsubmit="handleLoginSubmit(event)" style="margin-top:12px;">
+        <div class="field">
+          <label>Tên đăng nhập</label>
+          <input id="loginUser" type="text" class="input" autocomplete="username" placeholder="VD: admin" required />
+        </div>
+        <div class="field">
+          <label>Mật khẩu</label>
+          <input id="loginPass" type="password" class="input" autocomplete="current-password" placeholder="Nhập mật khẩu" required />
+        </div>
+        <button type="submit" id="loginBtn" class="btn btn-primary w-full" style="min-height:48px;font-size:15px;">
+          Đăng Nhập
+        </button>
+      </form>
+
+      <div class="xs muted" style="margin-top:14px;text-align:center;">
+        Mặc định lần đầu: <b>admin</b> / <b>123456</b> (nên đổi sau khi đăng nhập).
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================== ỨNG DỤNG CHÍNH ======================== -->
+  <div id="appShell">
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand-mini">
+          <div class="logo-mini">TC</div>
+          <div class="brand-text">
+            <h1>Thu Chi Nội Bộ</h1>
+            <div class="xs muted">
+              <span id="syncDot" class="sync-dot dot-demo"></span>
+              <span id="syncLabel">Demo Local</span> •
+              <span id="currentUserLabel">Khách (chưa đăng nhập)</span>
+            </div>
+          </div>
+        </div>
+
+        <nav class="desktop-nav">
+          <button type="button" class="nav-btn active" data-view="main" onclick="switchView('main')">Thu / Chi</button>
+          <button type="button" class="nav-btn" data-view="logs" onclick="switchView('logs')">Nhật ký</button>
+          <button type="button" class="nav-btn" data-view="manage" onclick="switchView('manage')">Quản lý</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="refreshAll()" title="Đồng bộ lại">↻ Tải lại</button>
+          <button type="button" id="authHeaderBtn" class="btn btn-primary btn-sm" onclick="onAuthButtonClick()">Đăng nhập</button>
+        </nav>
+
+        <button type="button" class="btn btn-outline btn-sm" id="mobileRefreshBtn" onclick="refreshAll()" style="display:none;">↻</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- ===== VIEW 1: THU / CHI (2 SLIDE) ===== -->
+      <section id="viewMain">
+        <div class="kpi-grid">
+          <div class="kpi-card kpi-thu">
+            <div class="kpi-label">Thu + cấp quỹ hôm nay</div>
+            <div class="kpi-val mono" id="kpiThuQuy">0 đ</div>
+          </div>
+          <div class="kpi-card kpi-chi">
+            <div class="kpi-label">Tổng chi hôm nay</div>
+            <div class="kpi-val mono" id="kpiChi">0 đ</div>
+          </div>
+          <div class="kpi-card kpi-ton">
+            <div class="kpi-label">Tiền quỹ còn lại</div>
+            <div class="kpi-val mono pos" id="kpiTon">0 đ</div>
+          </div>
+        </div>
+
+        <div class="slide-tabs">
+          <button type="button" id="tabSlide0" class="slide-tab active" onclick="goSlide(0)">+ Nhập Giao Dịch Mới</button>
+          <button type="button" id="tabSlide1" class="slide-tab" onclick="goSlide(1)">Tra Cứu &amp; Bảng (<span id="countBadge">0</span>)</button>
+        </div>
+
+        <!-- SLIDE 1: NHẬP GIAO DỊCH MỚI -->
+        <div id="slide0">
+          <form id="txForm" class="tx-form-card theme-chi" onsubmit="handleAddSubmit(event)">
+            <div class="type-switch">
+              <button type="button" class="type-btn active-chi" id="typeBtnChi" onclick="setFormType('Chi')">Chi tiền</button>
+              <button type="button" class="type-btn" id="typeBtnThu" onclick="setFormType('Thu')">Thu / Nhập</button>
+              <button type="button" class="type-btn" id="typeBtnQuy" onclick="setFormType('Cấp quỹ')">Cấp quỹ</button>
+            </div>
+
+            <div class="grid-2">
+              <div class="field">
+                <label>Ngày <span class="req">*</span></label>
+                <input id="fDate" type="date" class="input" required onchange="checkDateMismatch()" />
+              </div>
+              <div class="field">
+                <label>Người thực hiện <span class="req">*</span></label>
+                <div class="flex gap-1">
+                  <select id="fPerformer" class="select" required style="flex:1;min-width:0;"></select>
+                  <button type="button" id="btnQuickAddStaff" class="btn btn-outline btn-icon hidden" title="Thêm nhân viên" onclick="openStaffModal()">+</button>
+                </div>
+              </div>
+            </div>
+            <div id="dateWarnBox" class="date-warn hidden"></div>
+
+            <div class="field" style="margin-top:8px;">
+              <label>
+                <span>Tổng tiền (VNĐ) <span class="req">*</span></span>
+                <span class="xs muted">Tự động thêm dấu phẩy</span>
+              </label>
+              <input id="fAmount" type="text" inputmode="numeric" class="input amount-input mono" autocomplete="off" placeholder="0" required oninput="onAmountInput(this)" />
+              <div class="quick-chips">
+                <button type="button" class="chip" onclick="appendZeros()">+000</button>
+                <button type="button" class="chip" onclick="addAmount(500000)">+500k</button>
+                <button type="button" class="chip" onclick="addAmount(1000000)">+1tr</button>
+                <button type="button" class="chip" onclick="addAmount(5000000)">+5tr</button>
+                <button type="button" class="chip" onclick="addAmount(10000000)">+10tr</button>
+                <button type="button" class="chip" style="color:var(--danger)" onclick="clearAmount()">Xóa tiền</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Nội dung thu/chi <span class="req">*</span></label>
+              <input id="fContent" type="text" class="input" autocomplete="off" autocapitalize="sentences" spellcheck="false" placeholder="Tự nhập nội dung giao dịch..." required />
+            </div>
+
+            <div class="grid-2 grid-2-sm">
+              <div class="field">
+                <label>Người yêu cầu <span class="xs muted">(nếu có)</span></label>
+                <select id="fRequester" class="select" aria-label="Chọn nhân viên yêu cầu">
+                  <option value="">Chọn NV</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Người nhận tiền <span class="xs muted">(nếu có)</span></label>
+                <input id="fRecipient" type="text" class="input" autocomplete="off" placeholder="Người / cửa hàng nhận" />
+              </div>
+            </div>
+
+            <div class="field" style="margin-bottom:6px;">
+              <label>Ghi chú</label>
+              <textarea id="fNote" class="textarea" autocomplete="off" placeholder="Ghi chú thêm (nếu có)..."></textarea>
+            </div>
+
+            <div class="submit-row">
+              <button type="submit" id="btnSubmitTx" class="btn btn-chi submit-main">Lưu Khoản Chi</button>
+              <button type="button" class="btn btn-outline" onclick="resetTxForm()" style="min-height:50px;">Làm mới</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- SLIDE 2: BỘ LỌC THỜI GIAN & TÌM KIẾM + BẢNG / THẺ -->
+        <div id="slide1" class="hidden">
+          <div class="card filter-card">
+            <div class="preset-row">
+              <button type="button" class="preset-btn" data-preset="today" onclick="applyDatePreset('today')">Hôm nay</button>
+              <button type="button" class="preset-btn" data-preset="7d" onclick="applyDatePreset('7d')">7 ngày</button>
+              <button type="button" class="preset-btn" data-preset="month" onclick="applyDatePreset('month')">Tháng này</button>
+              <button type="button" class="preset-btn" data-preset="prevMonth" onclick="applyDatePreset('prevMonth')">Tháng trước</button>
+              <button type="button" class="preset-btn active" data-preset="all" onclick="applyDatePreset('all')">Tất cả</button>
+            </div>
+
+            <div class="filter-grid">
+              <div>
+                <div class="xs muted bold" style="margin-bottom:3px;">Từ ngày</div>
+                <input id="fltFrom" type="date" class="input" onchange="onManualDateFilter()" />
+              </div>
+              <div>
+                <div class="xs muted bold" style="margin-bottom:3px;">Đến ngày</div>
+                <input id="fltTo" type="date" class="input" onchange="onManualDateFilter()" />
+              </div>
+              <div>
+                <div class="xs muted bold" style="margin-bottom:3px;">Nghiệp vụ</div>
+                <select id="fltType" class="select" onchange="renderAll()">
+                  <option value="">Tất cả</option>
+                  <option value="Chi">Chi</option>
+                  <option value="Thu">Thu</option>
+                  <option value="Cấp quỹ">Cấp quỹ</option>
+                </select>
+              </div>
+              <div>
+                <div class="xs muted bold" style="margin-bottom:3px;">Người thực hiện</div>
+                <select id="fltPerformer" class="select" onchange="renderAll()">
+                  <option value="">Tất cả</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="flex gap-1 wrap" style="margin-top:8px;">
+              <input id="fltSearch" type="search" class="input" autocomplete="off" placeholder="Tìm nội dung, người YC, người nhận, ghi chú..." style="flex:1;min-width:190px;min-height:42px;font-size:14px;" oninput="renderAll()" />
+              <button type="button" class="btn btn-outline btn-sm" style="min-height:42px;" onclick="resetFilters()">Đặt lại</button>
+              <button type="button" class="btn btn-soft-primary btn-sm" style="min-height:42px;" onclick="exportCsv()">Xuất Excel</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="between" style="padding:10px 14px;border-bottom:1px solid var(--border);">
+              <span class="bold small">Bảng theo dõi thu chi (<span id="listCount">0</span> dòng)</span>
+              <span id="readOnlyHint" class="xs muted">Chế độ Khách: Xem &amp; thêm mới (Đăng nhập Quản lý để sửa/xóa)</span>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>STT</th>
+                    <th>Ngày</th>
+                    <th>Nghiệp vụ</th>
+                    <th style="text-align:right">Tổng tiền</th>
+                    <th>Nội dung thu/chi</th>
+                    <th>Người thực hiện</th>
+                    <th>Người yêu cầu</th>
+                    <th>Người nhận tiền</th>
+                    <th>Ghi chú</th>
+                    <th id="thActions" style="text-align:center">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="txTableBody"></tbody>
+              </table>
+            </div>
+
+            <div id="txMobileCards" class="mobile-cards"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== VIEW 2: NHẬT KÝ THÊM / SỬA / XÓA ===== -->
+      <section id="viewLogs" class="hidden">
+        <div class="card" style="padding:14px;margin-bottom:12px;">
+          <div class="between wrap">
+            <div>
+              <h2 style="margin:0;font-size:17px;font-weight:800;">Nhật ký Thêm / Sửa / Xóa</h2>
+              <div class="xs muted">Lưu lại đầy đủ lịch sử chỉnh sửa &amp; dữ liệu cũ để đối soát</div>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="refreshLogsOnly()">↻ Làm mới</button>
+          </div>
+          <div id="logFilterRow" class="flex gap-1 wrap" style="margin-top:10px;">
+            <select id="logActionFilter" class="select" style="max-width:150px;min-height:40px;font-size:13.5px;" onchange="renderLogs()">
+              <option value="">Tất cả</option>
+              <option value="THÊM">THÊM</option>
+              <option value="SỬA">SỬA</option>
+              <option value="XÓA">XÓA</option>
+              <option value="NHÂN VIÊN">NHÂN VIÊN</option>
+              <option value="TÀI KHOẢN">TÀI KHOẢN</option>
+              <option value="ĐĂNG NHẬP">ĐĂNG NHẬP</option>
+            </select>
+            <input id="logSearch" type="search" class="input" placeholder="Tìm theo người thao tác, STT, nội dung..." style="flex:1;min-width:180px;min-height:40px;font-size:13.5px;" oninput="renderLogs()" />
+          </div>
+        </div>
+
+        <div class="card" id="logListBox"></div>
+      </section>
+
+      <!-- ===== VIEW 3: QUẢN LÝ ===== -->
+      <section id="viewManage" class="hidden">
+        <div class="card" style="padding:14px;margin-bottom:12px;">
+          <div class="between wrap">
+            <div>
+              <div class="bold" id="profileName">Khách truy cập</div>
+              <div class="xs muted" id="profileMeta">Chưa đăng nhập • Xem bảng &amp; thêm giao dịch mới</div>
+            </div>
+            <div class="flex gap-1">
+              <button type="button" id="btnChangePw" class="btn btn-outline btn-sm hidden" onclick="openChangePasswordModal()">Đổi mật khẩu</button>
+              <button type="button" id="btnManageAuth" class="btn btn-primary btn-sm" onclick="onAuthButtonClick()">Đăng nhập Quản lý</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="adminStaffCard" class="card hidden" style="padding:14px;margin-bottom:12px;">
+          <div class="between" style="margin-bottom:10px;">
+            <h3 style="margin:0;font-size:15.5px;font-weight:800;">Quản lý nhân viên</h3>
+            <button type="button" class="btn btn-primary btn-sm" onclick="openStaffModal()">+ Thêm NV</button>
+          </div>
+          <div id="staffManageList"></div>
+        </div>
+
+        <div id="adminUsersCard" class="card hidden" style="padding:14px;margin-bottom:12px;">
+          <div class="between" style="margin-bottom:10px;">
+            <h3 style="margin:0;font-size:15.5px;font-weight:800;">Quản lý tài khoản đăng nhập</h3>
+            <button type="button" class="btn btn-primary btn-sm" onclick="openUserModal()">+ Tạo TK</button>
+          </div>
+          <div id="userManageList"></div>
+        </div>
+
+        <div class="card hidden" style="padding:14px;">
+          <h3 style="margin:0 0 8px;font-size:15.5px;font-weight:800;">Kết nối Google Sheet</h3>
+          <div class="field" style="margin-bottom:10px;">
+            <label>URL Google Apps Script (/exec)</label>
+            <input id="cfgApiUrl" type="url" class="input" placeholder="https://script.google.com/macros/s/AKfycbyqS5eW-51FZJuXyVR3A0h6UXt0GIKvLmIJPShPCY1hLXcgaWDA_lYChmGj2wCa2qGH/exec" style="font-size:13.5px;" />
+          </div>
+          <div class="flex gap-1 wrap">
+            <button type="button" class="btn btn-primary btn-sm" onclick="saveApiUrlFromManage()">Lưu &amp; kết nối lại</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnInitHeaders" onclick="initSheetHeaders()">Tạo tiêu đề G5:O5</button>
+            <button type="button" class="btn btn-soft-danger btn-sm" onclick="switchToDemoMode()">Ngắt kết nối (Demo)</button>
+          </div>
+          <div class="xs muted" style="margin-top:8px;">
+            Lưu ý: Cột dữ liệu chính là <b>G:O</b> (bắt đầu từ hàng 6), giữ nguyên không ảnh hưởng vùng tổng hợp <b>A:E</b>.
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <button type="button" class="bnav-btn active" data-bnav="input" onclick="mobileNav('input')">
+        <span class="ico">＋</span><span>Nhập mới</span>
+      </button>
+      <button type="button" class="bnav-btn" data-bnav="list" onclick="mobileNav('list')">
+        <span class="ico">≡</span><span>Bảng &amp; Lọc</span>
+      </button>
+      <button type="button" class="bnav-btn" data-bnav="logs" onclick="mobileNav('logs')">
+        <span class="ico">◷</span><span>Nhật ký</span>
+      </button>
+      <button type="button" class="bnav-btn" data-bnav="manage" onclick="mobileNav('manage')">
+        <span class="ico">⚙</span><span>Quản lý</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ======================== MODAL CHỈNH SỬA GIAO DỊCH ======================== -->
+  <div id="editModal" class="modal-backdrop hidden" onclick="closeOnBackdrop(event,'editModal')">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Sửa giao dịch #<span id="editSttTitle"></span></h3>
+        <button type="button" class="btn btn-outline btn-icon" onclick="closeModal('editModal')">✕</button>
+      </div>
+      <form id="editForm" onsubmit="handleEditSubmit(event)">
+        <input type="hidden" id="eStt" />
+        <div class="grid-2">
+          <div class="field">
+            <label>Ngày <span class="req">*</span></label>
+            <input id="eDate" type="date" class="input" required />
+          </div>
+          <div class="field">
+            <label>Nghiệp vụ <span class="req">*</span></label>
+            <select id="eType" class="select" required>
+              <option value="Chi">Chi</option>
+              <option value="Thu">Thu</option>
+              <option value="Cấp quỹ">Cấp quỹ</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Tổng tiền <span class="req">*</span></label>
+            <input id="eAmount" type="text" inputmode="numeric" class="input mono bold" required oninput="onAmountInput(this)" />
+          </div>
+          <div class="field">
+            <label>Người thực hiện <span class="req">*</span></label>
+            <select id="ePerformer" class="select" required></select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Nội dung thu/chi <span class="req">*</span></label>
+          <input id="eContent" type="text" class="input" autocomplete="off" required />
+        </div>
+        <div class="grid-2 grid-2-sm">
+          <div class="field">
+            <label>Người yêu cầu</label>
+            <select id="eRequester" class="select" aria-label="Chọn nhân viên yêu cầu"></select>
+          </div>
+          <div class="field">
+            <label>Người nhận tiền</label>
+            <input id="eRecipient" type="text" class="input" autocomplete="off" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Ghi chú</label>
+          <textarea id="eNote" class="textarea" autocomplete="off"></textarea>
+        </div>
+        <div class="flex gap-1">
+          <button type="submit" class="btn btn-primary" style="flex:1">Lưu thay đổi</button>
+          <button type="button" class="btn btn-outline" onclick="closeModal('editModal')">Hủy</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================== MODAL NHÂN VIÊN ======================== -->
+  <div id="staffModal" class="modal-backdrop hidden" onclick="closeOnBackdrop(event,'staffModal')">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="staffModalTitle">Thêm nhân viên</h3>
+        <button type="button" class="btn btn-outline btn-icon" onclick="closeModal('staffModal')">✕</button>
+      </div>
+      <form onsubmit="handleStaffSubmit(event)">
+        <input type="hidden" id="sMode" value="add" />
+        <input type="hidden" id="sOldName" value="" />
+        <div class="field">
+          <label>Tên hiển thị <span class="req">*</span></label>
+          <input id="sName" type="text" class="input" required placeholder="VD: NHUNG, DỌN, TRÚC..." />
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Chức danh</label>
+            <input id="sRole" type="text" class="input" placeholder="VD: Thu ngân / Quản lý" value="Nhân viên" />
+          </div>
+          <div class="field">
+            <label>Trạng thái</label>
+            <select id="sActive" class="select">
+              <option value="true">Đang hoạt động</option>
+              <option value="false">Tạm ẩn</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Ghi chú</label>
+          <input id="sNote" type="text" class="input" />
+        </div>
+        <div id="sSyncWrap" class="field hidden">
+          <label style="justify-content:flex-start;gap:8px;cursor:pointer;">
+            <input id="sSyncOld" type="checkbox" checked style="width:18px;height:18px;" />
+            <span>Đồng bộ đổi tên ở toàn bộ giao dịch cũ</span>
+          </label>
+        </div>
+        <div class="flex gap-1">
+          <button type="submit" class="btn btn-primary" style="flex:1">Lưu nhân viên</button>
+          <button type="button" class="btn btn-outline" onclick="closeModal('staffModal')">Hủy</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================== MODAL TÀI KHOẢN ======================== -->
+  <div id="userModal" class="modal-backdrop hidden" onclick="closeOnBackdrop(event,'userModal')">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="userModalTitle">Tạo tài khoản đăng nhập</h3>
+        <button type="button" class="btn btn-outline btn-icon" onclick="closeModal('userModal')">✕</button>
+      </div>
+      <form onsubmit="handleUserSubmit(event)">
+        <input type="hidden" id="uMode" value="add" />
+        <div class="grid-2">
+          <div class="field">
+            <label>Tên đăng nhập <span class="req">*</span></label>
+            <input id="uUsername" type="text" class="input" required placeholder="vietlienkhongdau" />
+          </div>
+          <div class="field">
+            <label>Họ tên <span class="req">*</span></label>
+            <input id="uFullName" type="text" class="input" required placeholder="VD: Nhung" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Vai trò</label>
+            <select id="uRole" class="select">
+              <option value="staff">Nhân viên (Xem &amp; Thêm)</option>
+              <option value="admin">Quản lý (Toàn quyền)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Trạng thái</label>
+            <select id="uActive" class="select">
+              <option value="true">Hoạt động</option>
+              <option value="false">Khóa</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label id="uPassLabel">Mật khẩu <span class="req">*</span></label>
+          <input id="uPassword" type="password" class="input" placeholder="Tối thiểu 4 ký tự" />
+        </div>
+        <div class="flex gap-1">
+          <button type="submit" class="btn btn-primary" style="flex:1">Lưu tài khoản</button>
+          <button type="button" class="btn btn-outline" onclick="closeModal('userModal')">Hủy</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================== MODAL ĐỔI MẬT KHẨU ======================== -->
+  <div id="pwModal" class="modal-backdrop hidden" onclick="closeOnBackdrop(event,'pwModal')">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Đổi mật khẩu của bạn</h3>
+        <button type="button" class="btn btn-outline btn-icon" onclick="closeModal('pwModal')">✕</button>
+      </div>
+      <form onsubmit="handleChangePwSubmit(event)">
+        <div class="field">
+          <label>Mật khẩu hiện tại <span class="req">*</span></label>
+          <input id="pwOld" type="password" class="input" required />
+        </div>
+        <div class="field">
+          <label>Mật khẩu mới <span class="req">*</span></label>
+          <input id="pwNew" type="password" class="input" required minlength="4" />
+        </div>
+        <div class="field">
+          <label>Nhập lại mật khẩu mới <span class="req">*</span></label>
+          <input id="pwConfirm" type="password" class="input" required minlength="4" />
+        </div>
+        <button type="submit" class="btn btn-primary w-full">Cập nhật mật khẩu</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================== MODAL XEM CHI TIẾT LOG ======================== -->
+  <div id="logDetailModal" class="modal-backdrop hidden" onclick="closeOnBackdrop(event,'logDetailModal')">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Chi tiết dữ liệu cũ / mới</h3>
+        <button type="button" class="btn btn-outline btn-icon" onclick="closeModal('logDetailModal')">✕</button>
+      </div>
+      <div id="logDetailBody" class="small"></div>
+    </div>
+  </div>
+
+  <!-- ======================== SCRIPT ======================== -->
+  <script>
+    const LS_KEYS = {
+      apiUrl: 'tc_v2_api_url',
+      session: 'tc_v2_session',
+      demoDb: 'tc_v2_demo_db'
+    };
+
+    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbyqS5eW-51FZJuXyVR3A0h6UXt0GIKvLmIJPShPCY1hLXcgaWDA_lYChmGj2wCa2qGH/exec';
+    const savedApiUrl = localStorage.getItem(LS_KEYS.apiUrl);
+    const state = {
+      apiUrl: savedApiUrl === null ? DEFAULT_API_URL : savedApiUrl,
+      token: '',
+      user: null,
+      sheetName: '',
+      transactions: [],
+      staff: [],
+      users: [],
+      logs: [],
+      formType: 'Chi',
+      activeView: 'main',
+      activeSlide: 0
+    };
+
+    /* ================= TIỆN ÍCH CHUNG ================= */
+    function escapeHtml(s) {
+      return String(s === null || s === undefined ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function getTodayISO() {
+      const d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function formatDateVN(iso) {
+      if (!iso) return '';
+      const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      return m ? `${m[3]}/${m[2]}/${m[1]}` : iso;
+    }
+
+    function formatMoney(n) {
+      return Math.round(Number(n) || 0).toLocaleString('en-US') + ' đ';
+    }
+
+    function parseAmountStr(s) {
+      const c = String(s || '').replace(/[^\d]/g, '');
+      return c ? Number(c) : 0;
+    }
+
+    function setLoading(on) {
+      document.getElementById('loadingBar').classList.toggle('hidden', !on);
+    }
+
+    let syncNoticeTimeout = 0;
+    function showSyncNotice(status, message, dismissAfter = 0) {
+      if (syncNoticeTimeout) clearTimeout(syncNoticeTimeout);
+      const notice = document.getElementById('syncNotice');
+      notice.className = `sync-notice sync-notice-${status}`;
+      document.getElementById('syncNoticeText').textContent = message;
+      document.getElementById('syncRetryBtn').classList.toggle('hidden', status !== 'error');
+      notice.querySelector('.sync-notice-close').classList.toggle('hidden', status === 'loading');
+      if (dismissAfter > 0) {
+        syncNoticeTimeout = setTimeout(hideSyncNotice, dismissAfter);
+      }
+    }
+
+    function hideSyncNotice() {
+      if (syncNoticeTimeout) clearTimeout(syncNoticeTimeout);
+      syncNoticeTimeout = 0;
+      document.getElementById('syncNotice').classList.add('hidden');
+    }
+
+    function toast(msg, type = 'info') {
+      const wrap = document.getElementById('toastWrap');
+      const el = document.createElement('div');
+      el.className = 'toast ' + (type === 'ok' ? 'toast-ok' : type === 'err' ? 'toast-err' : 'toast-info');
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = '.25s'; setTimeout(() => el.remove(), 260); }, 3200);
+    }
+
+    function isDemo() { return !state.apiUrl; }
+    function isLoggedIn() { return Boolean(state.user && state.token); }
+    function isAdmin() { return Boolean(isLoggedIn() && state.user.role === 'admin'); }
+
+    function openLoginModal() {
+      updateLoginBadge();
+      document.getElementById('loginScreen').classList.remove('hidden');
+    }
+
+    function closeLoginModal() {
+      document.getElementById('loginScreen').classList.add('hidden');
+    }
+
+    function onAuthButtonClick() {
+      if (isLoggedIn()) handleLogout();
+      else openLoginModal();
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeOnBackdrop(e, id) { if (e.target.id === id) closeModal(id); }
+
+    /* ================= CHẾ ĐỘ DEMO (LOCAL STORAGE) ================= */
+    function initDemoDb() {
+      const raw = localStorage.getItem(LS_KEYS.demoDb);
+      if (raw) {
+        try { return JSON.parse(raw); } catch (e) {}
+      }
+      const today = getTodayISO();
+      const ym = today.slice(0, 7);
+      const db = {
+        staff: [
+          { name: 'DỌN', role: 'Quản lý', active: true, note: '' },
+          { name: 'NHUNG', role: 'Thu chi', active: true, note: '' },
+          { name: 'TRÚC', role: 'Nhân viên', active: true, note: '' }
+        ],
+        users: [
+          { username: 'admin', password: '123456', fullName: 'Quản lý', role: 'admin', active: true, createdAt: formatNowVN() },
+          { username: 'nhung', password: '123456', fullName: 'NHUNG', role: 'staff', active: true, createdAt: formatNowVN() }
+        ],
+        transactions: [
+          { stt: 1, date: ym + '-02', type: 'Cấp quỹ', amount: 50000000, content: 'A DỌN chuyển khoản tạm ứng', performer: 'NHUNG', requester: 'DỌN', recipient: 'NHUNG', note: 'Dữ liệu mẫu Demo' },
+          { stt: 2, date: ym + '-02', type: 'Chi', amount: 3000000, content: 'CỌC GIỮ MẶT BẰNG', performer: 'DỌN', requester: '', recipient: 'Chủ mặt bằng', note: '' },
+          { stt: 3, date: ym + '-03', type: 'Chi', amount: 10000000, content: 'CỌC ỨNG BẢNG HIỆU', performer: 'NHUNG', requester: 'DỌN', recipient: 'Xưởng quảng cáo', note: '' },
+          { stt: 4, date: ym + '-05', type: 'Thu', amount: 12000000, content: 'Thu doanh thu bán hàng ngày', performer: 'TRÚC', requester: '', recipient: '', note: '' }
+        ],
+        logs: [
+          { time: formatNowVN(), actor: 'Hệ thống', role: 'system', action: 'ĐĂNG NHẬP', stt: '-', detail: 'Khởi tạo dữ liệu mẫu chế độ Demo (chưa gắn Google Sheet).', oldData: '-', newData: '-' }
+        ]
+      };
+      localStorage.setItem(LS_KEYS.demoDb, JSON.stringify(db));
+      return db;
+    }
+
+    function saveDemoDb(db) { localStorage.setItem(LS_KEYS.demoDb, JSON.stringify(db)); }
+
+    function formatNowVN() {
+      const d = new Date();
+      return String(d.getDate()).padStart(2,'0') + '/' + String(d.getMonth()+1).padStart(2,'0') + '/' + d.getFullYear()
+        + ' ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0') + ':' + String(d.getSeconds()).padStart(2,'0');
+    }
+
+    function addDemoLog(db, action, stt, detail, oldObj, newObj) {
+      db.logs.unshift({
+        time: formatNowVN(),
+        actor: isLoggedIn() ? `${state.user.fullName} (${state.user.username})` : 'Khách (guest)',
+        role: isLoggedIn() ? state.user.role : 'guest',
+        action, stt: stt ?? '-', detail,
+        oldData: oldObj ? JSON.stringify(oldObj) : '-',
+        newData: newObj ? JSON.stringify(newObj) : '-'
+      });
+      if (db.logs.length > 500) db.logs.length = 500;
+    }
+
+    /* ================= GỌI API GOOGLE APPS SCRIPT ================= */
+    async function callApi(action, data = {}) {
+      if (isDemo()) {
+        return handleDemoApi(action, data);
+      }
+      setLoading(true);
+      try {
+        const res = await fetch(state.apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(Object.assign({ action, token: state.token }, data))
+        });
+        const json = await res.json();
+        if (json.authError) {
+          toast(json.message || 'Vui lòng đăng nhập Quản lý.', 'err');
+          if (state.token) doLocalLogout(false);
+          openLoginModal();
+          throw new Error(json.message);
+        }
+        if (!json.ok) throw new Error(json.message || 'Thao tác thất bại.');
+        return json;
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function handleDemoApi(action, data) {
+      const db = initDemoDb();
+      if (action === 'login') {
+        const u = String(data.username || '').trim().toLowerCase();
+        const found = db.users.find(x => x.username.toLowerCase() === u);
+        if (!found) throw new Error('Tài khoản không tồn tại.');
+        if (!found.active) throw new Error('Tài khoản đã bị khóa.');
+        if (found.password !== data.password) throw new Error('Sai mật khẩu.');
+        const user = { username: found.username, fullName: found.fullName, role: found.role };
+        state.user = user;
+        addDemoLog(db, 'ĐĂNG NHẬP', '-', 'Đăng nhập (Demo Local)', null, null);
+        saveDemoDb(db);
+        return { ok: true, token: 'demo-token', user };
+      }
+      if (action === 'logout') return { ok: true };
+      if (action === 'getAll') {
+        return {
+          ok: true, sheetName: 'Demo Local',
+          me: state.user || { username: 'guest', fullName: 'Khách', role: 'guest' },
+          transactions: db.transactions, staff: db.staff,
+          users: isAdmin() ? db.users.map(({ password, ...rest }) => rest) : [],
+          logs: isAdmin() ? db.logs : []
+        };
+      }
+      if (action === 'getLogs') {
+        if (!isAdmin()) throw new Error('Vui lòng đăng nhập tài khoản Quản lý.');
+        return { ok: true, logs: db.logs };
+      }
+      if (action === 'addTx') {
+        const maxStt = db.transactions.reduce((m, t) => Math.max(m, Number(t.stt) || 0), 0);
+        const tx = Object.assign({ stt: maxStt + 1 }, data.tx);
+        db.transactions.push(tx);
+        addDemoLog(db, 'THÊM', tx.stt, `${tx.type} ${formatMoney(tx.amount)} — ${tx.content} (Thực hiện: ${tx.performer})`, null, tx);
+        saveDemoDb(db);
+        return { ok: true, tx };
+      }
+      if (action === 'updateTx') {
+        if (!isAdmin()) throw new Error('Vui lòng đăng nhập tài khoản Quản lý.');
+        const idx = db.transactions.findIndex(t => Number(t.stt) === Number(data.stt));
+        if (idx === -1) throw new Error('Không tìm thấy giao dịch.');
+        const old = Object.assign({}, db.transactions[idx]);
+        const updated = Object.assign({ stt: old.stt }, data.tx);
+        db.transactions[idx] = updated;
+        const labels = { date: 'Ngày', type: 'Nghiệp vụ', amount: 'Tổng tiền', content: 'Nội dung', performer: 'Người TH', requester: 'Người YC', recipient: 'Người nhận', note: 'Ghi chú' };
+        const diffs = [];
+        Object.keys(labels).forEach(k => {
+          if (String(old[k]) !== String(updated[k])) {
+            diffs.push(`${labels[k]}: ${k === 'amount' ? formatMoney(old[k]) : (old[k] || '(trống)')} → ${k === 'amount' ? formatMoney(updated[k]) : (updated[k] || '(trống)')}`);
+          }
+        });
+        addDemoLog(db, 'SỬA', old.stt, diffs.join(' | ') || 'Không đổi dữ liệu', old, updated);
+        saveDemoDb(db);
+        return { ok: true, tx: updated };
+      }
+      if (action === 'deleteTx') {
+        if (!isAdmin()) throw new Error('Vui lòng đăng nhập tài khoản Quản lý.');
+        const idx = db.transactions.findIndex(t => Number(t.stt) === Number(data.stt));
+        if (idx === -1) throw new Error('Không tìm thấy giao dịch.');
+        const old = db.transactions.splice(idx, 1)[0];
+        addDemoLog(db, 'XÓA', old.stt, `Xóa: ${old.type} ${formatMoney(old.amount)} — ${old.content}`, old, null);
+        saveDemoDb(db);
+        return { ok: true };
+      }
+      if (action === 'saveStaff') {
+        if (!isAdmin()) throw new Error('Vui lòng đăng nhập tài khoản Quản lý.');
+        const s = data.staff;
+        if (data.mode === 'add') {
+          if (db.staff.some(x => x.name.toLowerCase() === s.name.toLowerCase())) throw new Error('Nhân viên đã tồn tại.');
+          db.staff.push(s);
+          addDemoLog(db, 'NHÂN VIÊN', '-', `Thêm NV: ${s.name}`, null, s);
+        } else {
+          const idx = db.staff.findIndex(x => x.name.toLowerCase() === data.oldName.toLowerCase());
+          if (idx === -1) throw new Error('Không tìm thấy NV.');
+          db.staff[idx] = s;
+          if (data.syncOld && data.oldName.toLowerCase() !== s.name.toLowerCase()) {
+            db.transactions.forEach(t => { if (t.performer.toLowerCase() === data.oldName.toLowerCase()) t.performer = s.name; });
+          }
+          addDemoLog(db, 'NHÂN VIÊN', '-', `Sửa NV: ${data.oldName} → ${s.name}`, { name: data.oldName }, s);
+        }
+        saveDemoDb(db);
+        return { ok: true };
+      }
+      if (action === 'deleteStaff') {
+        if (!isAdmin()) throw new Error('Vui lòng đăng nhập tài khoản Quản lý.');
+        db.staff = db.staff.filter(x => x.name.toLowerCase() !== data.name.toLowerCase());
+        addDemoLog(db, 'NHÂN VIÊN', '-', `Xóa NV: ${data.name}`, { name: data.name }, null);
+        saveDemoDb(db);
+        return { ok: true };
+      }
+      if (action === 'saveUser') {
+        if (!isAdmin()) throw new Error('Vui lòng đăng nhập tài khoản Quản lý.');
+        const u = data.user;
+        const uname = u.username.toLowerCase();
+        if (data.mode === 'add') {
+          if (db.users.some(x => x.username.toLowerCase() === uname)) throw new Error('Tên đăng nhập đã tồn tại.');
+          db.users.push({ username: uname, password: u.password, fullName: u.fullName, role: u.role, active: u.active, createdAt: formatNowVN() });
+          addDemoLog(db, 'TÀI KHOẢN', '-', `Tạo TK: ${uname} (${u.role})`, null, { username: uname, fullName: u.fullName, role: u.role });
+        } else {
+          const idx = db.users.findIndex(x => x.username.toLowerCase() === uname);
+          if (idx === -1) throw new Error('Không tìm thấy tài khoản.');
+          db.users[idx].fullName = u.fullName;
+          db.users[idx].role = u.role;
+          db.users[idx].active = u.active;
+          if (u.password) db.users[idx].password = u.password;
+          addDemoLog(db, 'TÀI KHOẢN', '-', `Sửa TK: ${uname}`, null, { username: uname, fullName: u.fullName, role: u.role });
+        }
+        saveDemoDb(db);
+        return { ok: true };
+      }
+      if (action === 'deleteUser') {
+        if (!isAdmin()) throw new Error('Vui lòng đăng nhập tài khoản Quản lý.');
+        if (data.username.toLowerCase() === state.user.username.toLowerCase()) throw new Error('Không thể tự xóa tài khoản hiện tại.');
+        db.users = db.users.filter(x => x.username.toLowerCase() !== data.username.toLowerCase());
+        addDemoLog(db, 'TÀI KHOẢN', '-', `Xóa TK: ${data.username}`, { username: data.username }, null);
+        saveDemoDb(db);
+        return { ok: true };
+      }
+      if (action === 'changeMyPassword') {
+        if (!isLoggedIn()) throw new Error('Vui lòng đăng nhập để đổi mật khẩu.');
+        const found = db.users.find(x => x.username.toLowerCase() === state.user.username.toLowerCase());
+        if (!found || found.password !== data.oldPassword) throw new Error('Mật khẩu hiện tại không đúng.');
+        found.password = data.newPassword;
+        addDemoLog(db, 'TÀI KHOẢN', '-', `Đổi mật khẩu: ${found.username}`, null, null);
+        saveDemoDb(db);
+        return { ok: true };
+      }
+      if (action === 'initHeaders') {
+        toast('Ở chế độ Live sẽ tự ghi tiêu đề G5:O5 lên Google Sheet.', 'info');
+        return { ok: true };
+      }
+      throw new Error('Hành động không hỗ trợ.');
+    }
+
+    /* ================= KHỞI ĐỘNG & ĐĂNG NHẬP ================= */
+    function updateLoginBadge() {
+      const badge = document.getElementById('loginModeBadge');
+      document.getElementById('loginApiUrl').value = state.apiUrl;
+      if (state.apiUrl) {
+        badge.className = 'mode-pill mode-live';
+        badge.textContent = 'Đã gắn Google Sheet';
+      } else {
+        badge.className = 'mode-pill mode-demo';
+        badge.textContent = 'Chế độ Demo (chưa gắn Sheet)';
+      }
+    }
+
+    function toggleLoginSheetBox() {
+      document.getElementById('loginSheetBox').classList.toggle('hidden');
+    }
+
+    function saveApiUrlFromLogin() {
+      const url = document.getElementById('loginApiUrl').value.trim();
+      if (!url || !url.startsWith('https://')) {
+        toast('Vui lòng dán đúng URL Google Apps Script (bắt đầu bằng https://)', 'err');
+        return;
+      }
+      state.apiUrl = url;
+      localStorage.setItem(LS_KEYS.apiUrl, url);
+      updateLoginBadge();
+      document.getElementById('loginSheetBox').classList.add('hidden');
+      toast('Đã lưu URL Google Sheet.', 'ok');
+      refreshAll();
+    }
+
+    function clearApiUrlFromLogin() {
+      state.apiUrl = '';
+      localStorage.setItem(LS_KEYS.apiUrl, '');
+      updateLoginBadge();
+      toast('Đã chuyển sang chế độ Demo.', 'info');
+      refreshAll();
+    }
+
+    async function handleLoginSubmit(e) {
+      e.preventDefault();
+      const username = document.getElementById('loginUser').value.trim();
+      const password = document.getElementById('loginPass').value;
+      const btn = document.getElementById('loginBtn');
+      btn.disabled = true;
+      btn.textContent = 'Đang đăng nhập...';
+      try {
+        const res = await callApi('login', { username, password });
+        state.token = res.token;
+        state.user = res.user;
+        localStorage.setItem(LS_KEYS.session, JSON.stringify({ token: res.token, user: res.user, apiUrl: state.apiUrl }));
+        closeLoginModal();
+        document.getElementById('loginPass').value = '';
+        await enterApp();
+        toast(`Xin chào ${res.user.fullName}!`, 'ok');
+      } catch (err) {
+        toast(err.message || 'Đăng nhập thất bại', 'err');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Đăng Nhập';
+      }
+    }
+
+    async function handleLogout() {
+      try { await callApi('logout'); } catch (e) {}
+      doLocalLogout(true);
+      toast('Đã đăng xuất (về chế độ Khách).', 'info');
+    }
+
+    function doLocalLogout(shouldRefresh = true) {
+      state.token = '';
+      state.user = null;
+      state.users = [];
+      state.logs = [];
+      localStorage.removeItem(LS_KEYS.session);
+      updateHeaderAndRoles();
+      renderManageLists();
+      renderLogs();
+      if (shouldRefresh) refreshAll();
+    }
+
+    async function enterApp() {
+      document.getElementById('appShell').classList.remove('hidden');
+      document.getElementById('cfgApiUrl').value = state.apiUrl;
+      if (!document.getElementById('fDate').value) {
+        document.getElementById('fDate').value = getTodayISO();
+      }
+      checkDateMismatch();
+      updateHeaderAndRoles();
+      await refreshAll();
+    }
+
+    function updateHeaderAndRoles() {
+      const loggedIn = isLoggedIn();
+      const admin = isAdmin();
+      document.getElementById('syncDot').className = 'sync-dot ' + (isDemo() ? 'dot-demo' : 'dot-ok');
+      document.getElementById('syncLabel').textContent = isDemo() ? 'Demo Local' : (state.sheetName || 'Google Sheet');
+
+      document.getElementById('currentUserLabel').textContent = loggedIn
+        ? `${state.user.fullName} (${admin ? 'Quản lý' : 'NV'})`
+        : 'Khách (chưa đăng nhập)';
+      document.getElementById('profileName').textContent = loggedIn ? state.user.fullName : 'Khách truy cập';
+      document.getElementById('profileMeta').textContent = loggedIn
+        ? `Tài khoản: ${state.user.username} • Quyền: ${admin ? 'Quản lý (Toàn quyền)' : 'Nhân viên (Xem & Thêm)'}`
+        : 'Chưa đăng nhập • Xem bảng & thêm giao dịch mới';
+
+      const hdrBtn = document.getElementById('authHeaderBtn');
+      hdrBtn.textContent = loggedIn ? 'Đăng xuất' : 'Đăng nhập';
+      hdrBtn.className = loggedIn ? 'btn btn-soft-danger btn-sm' : 'btn btn-primary btn-sm';
+
+      document.getElementById('btnChangePw').classList.toggle('hidden', !loggedIn);
+      const mBtn = document.getElementById('btnManageAuth');
+      mBtn.textContent = loggedIn ? 'Đăng xuất' : 'Đăng nhập Quản lý';
+      mBtn.className = loggedIn ? 'btn btn-soft-danger btn-sm' : 'btn btn-primary btn-sm';
+
+      const roHint = document.getElementById('readOnlyHint');
+      roHint.textContent = loggedIn ? 'Tài khoản NV: Xem & thêm mới' : 'Chế độ Khách: Xem & thêm mới (Đăng nhập Quản lý để sửa/xóa)';
+      roHint.classList.toggle('hidden', admin);
+
+      document.getElementById('adminStaffCard').classList.toggle('hidden', !admin);
+      document.getElementById('adminUsersCard').classList.toggle('hidden', !admin);
+      document.getElementById('btnQuickAddStaff').classList.toggle('hidden', !admin);
+      document.getElementById('btnInitHeaders').classList.toggle('hidden', !admin || isDemo());
+      document.getElementById('thActions').classList.toggle('hidden', !admin);
+      document.getElementById('logFilterRow').classList.toggle('hidden', !admin);
+    }
+
+    async function refreshAll() {
+      showSyncNotice('loading', 'Đang cập nhật dữ liệu... Vui lòng không đóng hoặc thoát trang.');
+      try {
+        const res = await callApi('getAll');
+        state.sheetName = res.sheetName || '';
+        state.transactions = res.transactions || [];
+        state.staff = res.staff || [];
+        if (isAdmin()) {
+          state.users = res.users || [];
+          state.logs = res.logs || [];
+        }
+        updateHeaderAndRoles();
+        populateStaffSelects();
+        renderAll();
+        renderLogs();
+        renderManageLists();
+        showSyncNotice('success', 'Cập nhật dữ liệu thành công.', 3500);
+      } catch (err) {
+        showSyncNotice(
+          'error',
+          `Cập nhật dữ liệu thất bại: ${err.message}. Vui lòng ở lại trang, kiểm tra kết nối và bấm “Thử lại”; đừng đóng hoặc thoát web.`
+        );
+      }
+    }
+
+    async function refreshLogsOnly() {
+      if (!isAdmin()) { openLoginModal(); return; }
+      try {
+        const res = await callApi('getLogs');
+        state.logs = res.logs || [];
+        renderLogs();
+        toast('Đã cập nhật nhật ký.', 'ok');
+      } catch (err) {
+        toast(err.message, 'err');
+      }
+    }
+
+    /* ================= ĐIỀU HƯỚNG & 2 SLIDE ================= */
+    function switchView(view) {
+      state.activeView = view;
+      document.getElementById('viewMain').classList.toggle('hidden', view !== 'main');
+      document.getElementById('viewLogs').classList.toggle('hidden', view !== 'logs');
+      document.getElementById('viewManage').classList.toggle('hidden', view !== 'manage');
+
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+      syncBottomNav();
+      if (view === 'logs') renderLogs();
+      if (view === 'manage') renderManageLists();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function goSlide(idx) {
+      if (idx === state.activeSlide) return;
+      const s0 = document.getElementById('slide0');
+      const s1 = document.getElementById('slide1');
+      state.activeSlide = idx;
+      document.getElementById('tabSlide0').classList.toggle('active', idx === 0);
+      document.getElementById('tabSlide1').classList.toggle('active', idx === 1);
+
+      if (idx === 0) {
+        s1.classList.add('hidden');
+        s0.classList.remove('hidden', 'anim-right', 'anim-left');
+        void s0.offsetWidth;
+        s0.classList.add('anim-left');
+      } else {
+        s0.classList.add('hidden');
+        s1.classList.remove('hidden', 'anim-right', 'anim-left');
+        void s1.offsetWidth;
+        s1.classList.add('anim-right');
+      }
+      syncBottomNav();
+    }
+
+    function mobileNav(target) {
+      if (target === 'input') { switchView('main'); goSlide(0); }
+      else if (target === 'list') { switchView('main'); goSlide(1); }
+      else if (target === 'logs') switchView('logs');
+      else if (target === 'manage') switchView('manage');
+    }
+
+    function syncBottomNav() {
+      let key = state.activeView;
+      if (key === 'main') key = state.activeSlide === 0 ? 'input' : 'list';
+      document.querySelectorAll('.bnav-btn').forEach(b => b.classList.toggle('active', b.dataset.bnav === key));
+    }
+
+    let touchStartX = 0, touchStartY = 0;
+    document.addEventListener('touchstart', e => {
+      if (state.activeView !== 'main') return;
+      if (e.target.closest('.quick-chips, .preset-row, .table-wrap, input, select, textarea, .modal')) return;
+      touchStartX = e.changedTouches[0].clientX;
+      touchStartY = e.changedTouches[0].clientY;
+    }, { passive: true });
+    document.addEventListener('touchend', e => {
+      if (state.activeView !== 'main' || !touchStartX) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      touchStartX = 0;
+      if (Math.abs(dx) > 75 && Math.abs(dy) < 48) {
+        if (dx < 0 && state.activeSlide === 0) goSlide(1);
+        else if (dx > 0 && state.activeSlide === 1) goSlide(0);
+      }
+    }, { passive: true });
+
+    /* ================= FORM NHẬP GIAO DỊCH ================= */
+    function setFormType(type) {
+      state.formType = type;
+      const card = document.getElementById('txForm');
+      const btnSubmit = document.getElementById('btnSubmitTx');
+      card.classList.remove('theme-thu', 'theme-chi', 'theme-quy');
+      document.getElementById('typeBtnChi').className = 'type-btn';
+      document.getElementById('typeBtnThu').className = 'type-btn';
+      document.getElementById('typeBtnQuy').className = 'type-btn';
+
+      if (type === 'Thu') {
+        card.classList.add('theme-thu');
+        document.getElementById('typeBtnThu').classList.add('active-thu');
+        btnSubmit.className = 'btn btn-thu submit-main';
+        btnSubmit.textContent = 'Lưu Khoản Thu';
+      } else if (type === 'Cấp quỹ') {
+        card.classList.add('theme-quy');
+        document.getElementById('typeBtnQuy').classList.add('active-quy');
+        btnSubmit.className = 'btn btn-quy submit-main';
+        btnSubmit.textContent = 'Lưu Cấp Quỹ';
+      } else {
+        card.classList.add('theme-chi');
+        document.getElementById('typeBtnChi').classList.add('active-chi');
+        btnSubmit.className = 'btn btn-chi submit-main';
+        btnSubmit.textContent = 'Lưu Khoản Chi';
+      }
+    }
+
+    function onAmountInput(input) {
+      const num = parseAmountStr(input.value);
+      input.value = num > 0 ? num.toLocaleString('en-US') : '';
+    }
+
+    function appendZeros() {
+      const el = document.getElementById('fAmount');
+      const n = parseAmountStr(el.value);
+      el.value = n > 0 ? (n * 1000).toLocaleString('en-US') : '';
+      el.focus();
+    }
+
+    function addAmount(delta) {
+      const el = document.getElementById('fAmount');
+      el.value = (parseAmountStr(el.value) + delta).toLocaleString('en-US');
+    }
+
+    function clearAmount() {
+      document.getElementById('fAmount').value = '';
+      document.getElementById('fAmount').focus();
+    }
+
+    function checkDateMismatch() {
+      const val = document.getElementById('fDate').value;
+      const box = document.getElementById('dateWarnBox');
+      if (!val) { box.classList.add('hidden'); return; }
+      const todayYM = getTodayISO().slice(0, 7);
+      if (val.slice(0, 7) !== todayYM) {
+        box.textContent = `⚠ Lưu ý: Bạn đang chọn ngày ${formatDateVN(val)}, khác tháng hiện tại (${todayYM.slice(5)}/${todayYM.slice(0,4)}).`;
+        box.classList.remove('hidden');
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
+    function populateStaffSelects() {
+      const activeStaff = state.staff.filter(s => s.active !== false);
+      const allNames = new Set(activeStaff.map(s => s.name));
+      const requesterNames = new Set(activeStaff.map(s => s.name));
+      state.transactions.forEach(t => {
+        if (t.performer) allNames.add(t.performer);
+        if (t.requester) requesterNames.add(t.requester);
+      });
+
+      const fPerf = document.getElementById('fPerformer');
+      const curF = fPerf.value;
+      const activeOpts = activeStaff.length
+        ? activeStaff.map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}</option>`).join('')
+        : `<option value="">-- Chưa có NV --</option>`;
+      fPerf.innerHTML = `<option value="">-- Chọn nhân viên --</option>` + activeOpts;
+      if (curF) fPerf.value = curF;
+      else if (state.user) {
+        const match = activeStaff.find(s => s.name.toLowerCase() === state.user.fullName.toLowerCase());
+        if (match) fPerf.value = match.name;
+      }
+
+      const ePerf = document.getElementById('ePerformer');
+      const curE = ePerf.value;
+      ePerf.innerHTML = Array.from(allNames).map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+      if (curE) ePerf.value = curE;
+
+      const fltPerf = document.getElementById('fltPerformer');
+      const curFlt = fltPerf.value;
+      fltPerf.innerHTML = `<option value="">Tất cả</option>` + Array.from(allNames).map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+      if (curFlt) fltPerf.value = curFlt;
+
+      const requesterOpts = Array.from(requesterNames).map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+      const fRequester = document.getElementById('fRequester');
+      const curRequester = fRequester.value;
+      fRequester.innerHTML = `<option value="">Chọn NV</option>` + activeStaff.map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}</option>`).join('');
+      if (curRequester) fRequester.value = curRequester;
+
+      const eRequester = document.getElementById('eRequester');
+      const curERequester = eRequester.value;
+      eRequester.innerHTML = `<option value="">Chọn NV</option>` + requesterOpts;
+      if (curERequester) eRequester.value = curERequester;
+    }
+
+    function resetTxForm() {
+      document.getElementById('fDate').value = getTodayISO();
+      document.getElementById('fAmount').value = '';
+      document.getElementById('fContent').value = '';
+      document.getElementById('fRequester').value = '';
+      document.getElementById('fRecipient').value = '';
+      document.getElementById('fNote').value = '';
+      checkDateMismatch();
+    }
+
+    async function handleAddSubmit(e) {
+      e.preventDefault();
+      const date = document.getElementById('fDate').value;
+      const performer = document.getElementById('fPerformer').value;
+      const amount = parseAmountStr(document.getElementById('fAmount').value);
+      const content = document.getElementById('fContent').value.trim();
+      const requester = document.getElementById('fRequester').value.trim();
+      const recipient = document.getElementById('fRecipient').value.trim();
+      const note = document.getElementById('fNote').value.trim();
+
+      if (!date || !performer || !content) {
+        toast('Vui lòng nhập đủ Ngày, Người thực hiện và Nội dung.', 'err');
+        return;
+      }
+      if (date.slice(0, 7) !== getTodayISO().slice(0, 7)) {
+        if (!confirm(`Ngày giao dịch (${formatDateVN(date)}) khác tháng hiện tại.\nBạn chắc chắn muốn lưu?`)) return;
+      }
+
+      const btn = document.getElementById('btnSubmitTx');
+      btn.disabled = true;
+      try {
+        await callApi('addTx', {
+          tx: { date, type: state.formType, amount, content, performer, requester, recipient, note }
+        });
+        toast(`Đã lưu ${state.formType}: ${formatMoney(amount)}`, 'ok');
+        resetTxForm();
+        await refreshAll();
+      } catch (err) {
+        toast('Lỗi lưu: ' + err.message, 'err');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    /* ================= BỘ LỌC & HIỂN THỊ ================= */
+    function applyDatePreset(preset) {
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === preset));
+      const now = new Date();
+      const fmt = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+      const fromEl = document.getElementById('fltFrom');
+      const toEl = document.getElementById('fltTo');
+
+      if (preset === 'today') {
+        fromEl.value = toEl.value = fmt(now);
+      } else if (preset === '7d') {
+        const s = new Date(now); s.setDate(s.getDate() - 6);
+        fromEl.value = fmt(s); toEl.value = fmt(now);
+      } else if (preset === 'month') {
+        fromEl.value = fmt(new Date(now.getFullYear(), now.getMonth(), 1));
+        toEl.value = fmt(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+      } else if (preset === 'prevMonth') {
+        fromEl.value = fmt(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+        toEl.value = fmt(new Date(now.getFullYear(), now.getMonth(), 0));
+      } else {
+        fromEl.value = ''; toEl.value = '';
+      }
+      renderAll();
+    }
+
+    function onManualDateFilter() {
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+      renderAll();
+    }
+
+    function resetFilters() {
+      document.getElementById('fltType').value = '';
+      document.getElementById('fltPerformer').value = '';
+      document.getElementById('fltSearch').value = '';
+      applyDatePreset('all');
+    }
+
+    function getFilteredTx() {
+      const from = document.getElementById('fltFrom').value;
+      const to = document.getElementById('fltTo').value;
+      const type = document.getElementById('fltType').value;
+      const perf = document.getElementById('fltPerformer').value;
+      const q = document.getElementById('fltSearch').value.trim().toLowerCase();
+
+      return state.transactions
+        .filter(t => {
+          if (from && (!t.date || t.date < from)) return false;
+          if (to && (!t.date || t.date > to)) return false;
+          if (type && t.type !== type) return false;
+          if (perf && t.performer !== perf) return false;
+          if (q) {
+            const hay = `${t.stt} ${t.content} ${t.performer} ${t.requester} ${t.recipient} ${t.note}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (Number(b.stt) - Number(a.stt)));
+    }
+
+    function renderAll() {
+      const list = getFilteredTx();
+
+      const today = getTodayISO();
+      let sumThuQuyToday = 0, sumChiToday = 0, fundRemaining = 0;
+      state.transactions.forEach(t => {
+        const amt = Number(t.amount) || 0;
+        if (t.type === 'Chi') {
+          if (t.date === today) sumChiToday += amt;
+          fundRemaining -= amt;
+        } else if (t.type === 'Cấp quỹ') {
+          if (t.date === today) sumThuQuyToday += amt;
+          fundRemaining += amt;
+        } else if (t.type === 'Thu') {
+          if (t.date === today) sumThuQuyToday += amt;
+          fundRemaining += amt;
+        }
+      });
+
+      document.getElementById('kpiThuQuy').textContent = formatMoney(sumThuQuyToday);
+      document.getElementById('kpiChi').textContent = formatMoney(sumChiToday);
+      const tonEl = document.getElementById('kpiTon');
+      tonEl.textContent = formatMoney(fundRemaining);
+      tonEl.className = 'kpi-val mono ' + (fundRemaining < 0 ? 'neg' : 'pos');
+
+      document.getElementById('countBadge').textContent = list.length;
+      document.getElementById('listCount').textContent = list.length;
+
+      const admin = isAdmin();
+      const badgeCls = t => t === 'Thu' ? 'badge-thu' : (t === 'Cấp quỹ' ? 'badge-quy' : 'badge-chi');
+      const cardCls = t => t === 'Thu' ? 'card-thu' : (t === 'Cấp quỹ' ? 'card-quy' : 'card-chi');
+
+      const tbody = document.getElementById('txTableBody');
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${admin ? 10 : 9}" class="empty-state">Không có giao dịch nào phù hợp bộ lọc.</td></tr>`;
+      } else {
+        tbody.innerHTML = list.map(t => `
+          <tr>
+            <td class="bold mono">#${escapeHtml(t.stt)}</td>
+            <td style="white-space:nowrap">${formatDateVN(t.date)}</td>
+            <td><span class="badge ${badgeCls(t.type)}">${escapeHtml(t.type)}</span></td>
+            <td class="bold mono" style="text-align:right;white-space:nowrap;color:${t.type === 'Thu' ? 'var(--thu-solid)' : (t.type === 'Cấp quỹ' ? 'var(--quy-solid)' : 'var(--chi-solid)')}">${formatMoney(t.amount)}</td>
+            <td>${escapeHtml(t.content)}</td>
+            <td><b>${escapeHtml(t.performer)}</b></td>
+            <td>${escapeHtml(t.requester || '-')}</td>
+            <td>${escapeHtml(t.recipient || '-')}</td>
+            <td class="small muted">${escapeHtml(t.note || '')}</td>
+            ${admin ? `<td style="white-space:nowrap;text-align:center">
+              <button type="button" class="btn btn-outline btn-sm" style="min-height:30px;padding:0 8px" onclick="openEditModal(${t.stt})">Sửa</button>
+              <button type="button" class="btn btn-soft-danger btn-sm" style="min-height:30px;padding:0 8px" onclick="confirmDeleteTx(${t.stt})">Xóa</button>
+            </td>` : ''}
+          </tr>
+        `).join('');
+      }
+
+      const mBox = document.getElementById('txMobileCards');
+      if (list.length === 0) {
+        mBox.innerHTML = `<div class="empty-state">Không có giao dịch nào phù hợp bộ lọc.</div>`;
+      } else {
+        mBox.innerHTML = list.map(t => `
+          <div class="tx-card ${cardCls(t.type)}">
+            <div class="between">
+              <div class="flex gap-1 wrap">
+                <span class="xs bold muted mono">#${escapeHtml(t.stt)}</span>
+                <span class="xs muted">${formatDateVN(t.date)}</span>
+                <span class="badge ${badgeCls(t.type)}">${escapeHtml(t.type)}</span>
+              </div>
+              <div class="bold mono" style="font-size:15px;color:${t.type === 'Thu' ? 'var(--thu-solid)' : (t.type === 'Cấp quỹ' ? 'var(--quy-solid)' : 'var(--chi-solid)')}">
+                ${formatMoney(t.amount)}
+              </div>
+            </div>
+            <div class="tx-card-content">${escapeHtml(t.content)}</div>
+            <div class="flex gap-1 wrap">
+              <span class="meta-pill">TH: <b>${escapeHtml(t.performer)}</b></span>
+              ${t.requester ? `<span class="meta-pill">YC: ${escapeHtml(t.requester)}</span>` : ''}
+              ${t.recipient ? `<span class="meta-pill">Nhận: ${escapeHtml(t.recipient)}</span>` : ''}
+            </div>
+            ${t.note ? `<div class="tx-card-note">Ghi chú: ${escapeHtml(t.note)}</div>` : ''}
+            ${admin ? `
+              <div class="tx-card-actions">
+                <button type="button" class="btn btn-outline btn-sm" style="flex:1" onclick="openEditModal(${t.stt})">Sửa</button>
+                <button type="button" class="btn btn-soft-danger btn-sm" style="flex:1" onclick="confirmDeleteTx(${t.stt})">Xóa</button>
+              </div>` : ''}
+          </div>
+        `).join('');
+      }
+    }
+
+    /* ================= SỬA / XÓA GIAO DỊCH ================= */
+    function openEditModal(stt) {
+      const tx = state.transactions.find(t => Number(t.stt) === Number(stt));
+      if (!tx) return;
+      populateStaffSelects();
+      document.getElementById('editSttTitle').textContent = tx.stt;
+      document.getElementById('eStt').value = tx.stt;
+      document.getElementById('eDate').value = tx.date || getTodayISO();
+      document.getElementById('eType').value = tx.type || 'Chi';
+      document.getElementById('eAmount').value = Number(tx.amount || 0).toLocaleString('en-US');
+      document.getElementById('ePerformer').value = tx.performer || '';
+      document.getElementById('eContent').value = tx.content || '';
+      document.getElementById('eRequester').value = tx.requester || '';
+      document.getElementById('eRecipient').value = tx.recipient || '';
+      document.getElementById('eNote').value = tx.note || '';
+      openModal('editModal');
+    }
+
+    async function handleEditSubmit(e) {
+      e.preventDefault();
+      const stt = Number(document.getElementById('eStt').value);
+      const tx = {
+        date: document.getElementById('eDate').value,
+        type: document.getElementById('eType').value,
+        amount: parseAmountStr(document.getElementById('eAmount').value),
+        performer: document.getElementById('ePerformer').value,
+        content: document.getElementById('eContent').value.trim(),
+        requester: document.getElementById('eRequester').value.trim(),
+        recipient: document.getElementById('eRecipient').value.trim(),
+        note: document.getElementById('eNote').value.trim()
+      };
+      try {
+        await callApi('updateTx', { stt, tx });
+        closeModal('editModal');
+        toast(`Đã cập nhật giao dịch #${stt}.`, 'ok');
+        await refreshAll();
+      } catch (err) {
+        toast('Lỗi cập nhật: ' + err.message, 'err');
+      }
+    }
+
+    async function confirmDeleteTx(stt) {
+      const tx = state.transactions.find(t => Number(t.stt) === Number(stt));
+      if (!tx) return;
+      if (!confirm(`Xác nhận XÓA giao dịch #${tx.stt}?\n${tx.type} ${formatMoney(tx.amount)} — ${tx.content}\n(Bản sao sẽ được lưu trong Nhật ký để đối soát)`)) return;
+      try {
+        await callApi('deleteTx', { stt });
+        toast(`Đã xóa giao dịch #${stt}.`, 'ok');
+        await refreshAll();
+      } catch (err) {
+        toast('Lỗi xóa: ' + err.message, 'err');
+      }
+    }
+
+    /* ================= XUẤT EXCEL CSV ================= */
+    function exportCsv() {
+      const list = getFilteredTx();
+      if (list.length === 0) { toast('Không có dữ liệu để xuất.', 'err'); return; }
+      const headers = ['STT', 'Ngày', 'Nghiệp vụ', 'Tổng tiền', 'Nội dung thu/chi', 'Người thực hiện', 'Người yêu cầu', 'Người nhận tiền', 'Ghi chú'];
+      const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const lines = [headers.map(esc).join(',')];
+      list.forEach(t => {
+        lines.push([t.stt, formatDateVN(t.date), t.type, t.amount, t.content, t.performer, t.requester, t.recipient, t.note].map(esc).join(','));
+      });
+      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `ThuChi_${getTodayISO()}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast('Đã xuất file Excel (.csv).', 'ok');
+    }
+
+    /* ================= NHẬT KÝ THÊM / SỬA / XÓA ================= */
+    function renderLogs() {
+      const box = document.getElementById('logListBox');
+      if (!isAdmin()) {
+        box.innerHTML = `<div class="empty-state">
+          Chỉ tài khoản <b>Quản lý (Admin)</b> mới xem được toàn bộ Nhật ký Thêm / Sửa / Xóa.<br/>
+          <button type="button" class="btn btn-primary btn-sm" style="margin-top:10px;" onclick="openLoginModal()">Đăng nhập Quản lý</button>
+        </div>`;
+        return;
+      }
+      const act = document.getElementById('logActionFilter').value;
+      const q = document.getElementById('logSearch').value.trim().toLowerCase();
+      const filtered = state.logs.filter(l => {
+        if (act && l.action !== act) return false;
+        if (q) {
+          const hay = `${l.actor} ${l.action} ${l.stt} ${l.detail}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      if (filtered.length === 0) {
+        box.innerHTML = `<div class="empty-state">Chưa có bản ghi nhật ký phù hợp.</div>`;
+        return;
+      }
+      const badge = a => a === 'THÊM' ? 'badge-log-add' : (a === 'SỬA' ? 'badge-log-edit' : (a === 'XÓA' ? 'badge-log-del' : 'badge-log-sys'));
+      box.innerHTML = filtered.map(l => {
+        const hasSnap = (l.oldData && l.oldData !== '-') || (l.newData && l.newData !== '-');
+        return `
+          <div class="log-item">
+            <div class="between wrap">
+              <div class="flex gap-1 wrap">
+                <span class="badge ${badge(l.action)}">${escapeHtml(l.action)}</span>
+                ${l.stt && l.stt !== '-' ? `<span class="xs bold mono">#${escapeHtml(l.stt)}</span>` : ''}
+                <span class="xs bold">${escapeHtml(l.actor)}</span>
+              </div>
+              <span class="xs muted mono">${escapeHtml(l.time)}</span>
+            </div>
+            <div class="log-detail">${escapeHtml(l.detail)}</div>
+            ${hasSnap ? `<button type="button" class="xs bold" style="color:var(--primary);margin-top:5px;" onclick="viewLogDetail(${state.logs.indexOf(l)})">Xem dữ liệu gốc →</button>` : ''}
+          </div>`;
+      }).join('');
+    }
+
+    function viewLogDetail(idx) {
+      const l = state.logs[idx];
+      if (!l) return;
+      const fmtJson = raw => {
+        if (!raw || raw === '-') return '<span class="muted">Không có</span>';
+        try {
+          const o = JSON.parse(raw);
+          return `<pre style="background:#f8fafc;border:1px solid #e2e8f0;padding:10px;border-radius:10px;overflow-x:auto;font-size:12px;margin:4px 0 0;">${escapeHtml(JSON.stringify(o, null, 2))}</pre>`;
+        } catch (e) { return escapeHtml(raw); }
+      };
+      document.getElementById('logDetailBody').innerHTML = `
+        <div style="margin-bottom:10px;"><b>Thao tác:</b> ${escapeHtml(l.action)} • <b>Lúc:</b> ${escapeHtml(l.time)}</div>
+        <div style="margin-bottom:10px;"><b>Dữ liệu trước:</b>${fmtJson(l.oldData)}</div>
+        <div><b>Dữ liệu sau:</b>${fmtJson(l.newData)}</div>
+      `;
+      openModal('logDetailModal');
+    }
+
+    /* ================= QUẢN LÝ NHÂN VIÊN & TÀI KHOẢN ================= */
+    function renderManageLists() {
+      if (!isAdmin()) return;
+      const sBox = document.getElementById('staffManageList');
+      if (state.staff.length === 0) {
+        sBox.innerHTML = `<div class="xs muted">Chưa có nhân viên nào.</div>`;
+      } else {
+        sBox.innerHTML = state.staff.map(s => `
+          <div class="list-row">
+            <div>
+              <div class="bold small">${escapeHtml(s.name)} ${s.active === false ? '<span class="badge badge-log-sys">Ẩn</span>' : ''}</div>
+              <div class="xs muted">${escapeHtml(s.role || 'Nhân viên')}${s.note ? ' • ' + escapeHtml(s.note) : ''}</div>
+            </div>
+            <div class="flex gap-1">
+              <button type="button" class="btn btn-outline btn-sm" onclick="openStaffModal('${escapeHtml(s.name).replace(/'/g, "\\'")}')">Sửa</button>
+              <button type="button" class="btn btn-soft-danger btn-sm" onclick="deleteStaff('${escapeHtml(s.name).replace(/'/g, "\\'")}')">Xóa</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const uBox = document.getElementById('userManageList');
+      if (state.users.length === 0) {
+        uBox.innerHTML = `<div class="xs muted">Chưa có tài khoản nào.</div>`;
+      } else {
+        uBox.innerHTML = state.users.map(u => `
+          <div class="list-row">
+            <div>
+              <div class="bold small">${escapeHtml(u.fullName)} <span class="xs muted">(@${escapeHtml(u.username)})</span></div>
+              <div class="xs muted">
+                ${u.role === 'admin' ? 'Quản lý' : 'Nhân viên'} • ${u.active ? '<span style="color:#059669">Hoạt động</span>' : '<span style="color:#dc2626">Đã khóa</span>'}
+              </div>
+            </div>
+            <div class="flex gap-1">
+              <button type="button" class="btn btn-outline btn-sm" onclick="openUserModal('${escapeHtml(u.username)}')">Sửa</button>
+              ${u.username.toLowerCase() !== state.user.username.toLowerCase()
+                ? `<button type="button" class="btn btn-soft-danger btn-sm" onclick="deleteUser('${escapeHtml(u.username)}')">Xóa</button>` : ''}
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function openStaffModal(editName = '') {
+      const s = editName ? state.staff.find(x => x.name === editName) : null;
+      document.getElementById('staffModalTitle').textContent = s ? 'Sửa nhân viên' : 'Thêm nhân viên';
+      document.getElementById('sMode').value = s ? 'edit' : 'add';
+      document.getElementById('sOldName').value = s ? s.name : '';
+      document.getElementById('sName').value = s ? s.name : '';
+      document.getElementById('sRole').value = s ? (s.role || 'Nhân viên') : 'Nhân viên';
+      document.getElementById('sActive').value = (s && s.active === false) ? 'false' : 'true';
+      document.getElementById('sNote').value = s ? (s.note || '') : '';
+      document.getElementById('sSyncWrap').classList.toggle('hidden', !s);
+      openModal('staffModal');
+    }
+
+    async function handleStaffSubmit(e) {
+      e.preventDefault();
+      const mode = document.getElementById('sMode').value;
+      const oldName = document.getElementById('sOldName').value;
+      const staff = {
+        name: document.getElementById('sName').value.trim(),
+        role: document.getElementById('sRole').value.trim(),
+        active: document.getElementById('sActive').value === 'true',
+        note: document.getElementById('sNote').value.trim()
+      };
+      const syncOld = document.getElementById('sSyncOld').checked;
+      try {
+        await callApi('saveStaff', { mode, oldName, staff, syncOld });
+        closeModal('staffModal');
+        toast('Đã lưu thông tin nhân viên.', 'ok');
+        await refreshAll();
+      } catch (err) {
+        toast(err.message, 'err');
+      }
+    }
+
+    async function deleteStaff(name) {
+      if (!confirm(`Xóa nhân viên "${name}" khỏi danh sách? (Giao dịch cũ vẫn giữ nguyên tên)`)) return;
+      try {
+        await callApi('deleteStaff', { name });
+        toast('Đã xóa nhân viên.', 'ok');
+        await refreshAll();
+      } catch (err) { toast(err.message, 'err'); }
+    }
+
+    function openUserModal(username = '') {
+      const u = username ? state.users.find(x => x.username === username) : null;
+      document.getElementById('userModalTitle').textContent = u ? 'Sửa tài khoản' : 'Tạo tài khoản mới';
+      document.getElementById('uMode').value = u ? 'edit' : 'add';
+      const uEl = document.getElementById('uUsername');
+      uEl.value = u ? u.username : '';
+      uEl.disabled = !!u;
+      document.getElementById('uFullName').value = u ? u.fullName : '';
+      document.getElementById('uRole').value = u ? u.role : 'staff';
+      document.getElementById('uActive').value = (u && !u.active) ? 'false' : 'true';
+      document.getElementById('uPassword').value = '';
+      document.getElementById('uPassword').required = !u;
+      document.getElementById('uPassLabel').innerHTML = u ? 'Đặt lại mật khẩu mới <span class="xs muted">(bỏ trống nếu không đổi)</span>' : 'Mật khẩu <span class="req">*</span>';
+      openModal('userModal');
+    }
+
+    async function handleUserSubmit(e) {
+      e.preventDefault();
+      const mode = document.getElementById('uMode').value;
+      const user = {
+        username: document.getElementById('uUsername').value.trim(),
+        fullName: document.getElementById('uFullName').value.trim(),
+        role: document.getElementById('uRole').value,
+        active: document.getElementById('uActive').value === 'true',
+        password: document.getElementById('uPassword').value
+      };
+      try {
+        await callApi('saveUser', { mode, user });
+        closeModal('userModal');
+        toast('Đã lưu tài khoản.', 'ok');
+        await refreshAll();
+      } catch (err) { toast(err.message, 'err'); }
+    }
+
+    async function deleteUser(username) {
+      if (!confirm(`Xóa tài khoản đăng nhập "${username}"?`)) return;
+      try {
+        await callApi('deleteUser', { username });
+        toast('Đã xóa tài khoản.', 'ok');
+        await refreshAll();
+      } catch (err) { toast(err.message, 'err'); }
+    }
+
+    function openChangePasswordModal() {
+      document.getElementById('pwOld').value = '';
+      document.getElementById('pwNew').value = '';
+      document.getElementById('pwConfirm').value = '';
+      openModal('pwModal');
+    }
+
+    async function handleChangePwSubmit(e) {
+      e.preventDefault();
+      const oldPassword = document.getElementById('pwOld').value;
+      const newPassword = document.getElementById('pwNew').value;
+      const confirmPw = document.getElementById('pwConfirm').value;
+      if (newPassword !== confirmPw) { toast('Mật khẩu nhập lại không khớp.', 'err'); return; }
+      try {
+        await callApi('changeMyPassword', { oldPassword, newPassword });
+        closeModal('pwModal');
+        toast('Đã đổi mật khẩu thành công.', 'ok');
+      } catch (err) { toast(err.message, 'err'); }
+    }
+
+    /* ================= CẤU HÌNH GOOGLE SHEET ================= */
+    async function saveApiUrlFromManage() {
+      const url = document.getElementById('cfgApiUrl').value.trim();
+      if (!url || !url.startsWith('https://')) {
+        toast('URL không hợp lệ (phải bắt đầu bằng https://).', 'err'); return;
+      }
+      state.apiUrl = url;
+      localStorage.setItem(LS_KEYS.apiUrl, url);
+      doLocalLogout(true);
+      toast('Đã lưu kết nối Google Sheet và tải lại dữ liệu.', 'ok');
+    }
+
+    async function initSheetHeaders() {
+      if (!confirm('Ghi lại hàng tiêu đề chuẩn G5:O5 lên Google Sheet? (Không ảnh hưởng cột A:E)')) return;
+      try {
+        const res = await callApi('initHeaders');
+        toast(res.message || 'Đã cập nhật tiêu đề G5:O5.', 'ok');
+      } catch (err) { toast(err.message, 'err'); }
+    }
+
+    function switchToDemoMode() {
+      if (!confirm('Ngắt kết nối Google Sheet và quay về chế độ Demo Local?')) return;
+      state.apiUrl = '';
+      localStorage.setItem(LS_KEYS.apiUrl, '');
+      doLocalLogout(true);
+      toast('Đã chuyển sang chế độ Demo.', 'info');
+    }
+
+    /* ================= BOOT ================= */
+    (function boot() {
+      const syncRefreshBtn = () => {
+        document.getElementById('mobileRefreshBtn').style.display = window.innerWidth <= 768 ? 'inline-flex' : 'none';
+      };
+      syncRefreshBtn();
+      window.addEventListener('resize', syncRefreshBtn);
+
+      updateLoginBadge();
+      const saved = localStorage.getItem(LS_KEYS.session);
+      if (saved) {
+        try {
+          const s = JSON.parse(saved);
+          if (s.user && s.token && (s.apiUrl || '') === (state.apiUrl || '')) {
+            state.token = s.token;
+            state.user = s.user;
+          }
+        } catch (e) {}
+      }
+      enterApp();
+    })();
+  </script>
+</body>
+</html>
