@@ -272,6 +272,34 @@
     @media (max-width: 768px) { .filter-grid { grid-template-columns: 1fr 1fr; } }
     .filter-grid .input, .filter-grid .select { min-height: 42px; font-size: 14px; padding: 8px 10px; }
 
+    /* ===== DAILY SUMMARY ===== */
+    .daily-summary { margin-bottom: 12px; overflow: hidden; }
+    .daily-summary-head { padding: 10px 14px; border-bottom: 1px solid var(--border); }
+    .daily-total-row { background: #eff6ff; font-weight: 800; }
+    .daily-table-wrap { overflow-x: auto; }
+    .daily-table { width: 100%; border-collapse: collapse; min-width: 520px; font-size: 13px; }
+    .daily-table th { background: #f8fafc; color: #475569; padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    .daily-table td { padding: 8px 10px; border-bottom: 1px solid #f1f5f9; white-space: nowrap; }
+    .daily-table th:nth-child(n+2), .daily-table td:nth-child(n+2) { text-align: right; }
+    .daily-table tr:last-child td { border-bottom: none; }
+    .date-input { letter-spacing: .02em; }
+    .report-tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      margin: 0 0 12px; padding: 4px; border-radius: 13px; background: #e2e8f0;
+    }
+    .report-tab {
+      min-height: 42px; border-radius: 10px; font-size: 13.5px; font-weight: 800;
+      color: #475569; transition: .16s ease;
+    }
+    .report-tab.active {
+      background: #fff; color: var(--primary);
+      box-shadow: 0 2px 6px rgba(15,23,42,.08);
+    }
+    @media (max-width: 768px) {
+      .daily-table { min-width: 470px; }
+      .date-input { min-height: 44px; }
+    }
+
     /* ===== TRANSACTION LIST ===== */
     .table-wrap { overflow-x: auto; }
     table.data-table { width: 100%; border-collapse: collapse; min-width: 880px; font-size: 13.5px; }
@@ -533,7 +561,7 @@
             <div class="grid-2">
               <div class="field">
                 <label>Ngày <span class="req">*</span></label>
-                <input id="fDate" type="date" class="input" required onchange="checkDateMismatch()" />
+                <input id="fDate" type="text" inputmode="numeric" maxlength="10" class="input date-input" placeholder="dd/mm/yyyy" required onchange="checkDateMismatch()" />
               </div>
               <div class="field">
                 <label>Người thực hiện <span class="req">*</span></label>
@@ -605,11 +633,11 @@
             <div class="filter-grid">
               <div>
                 <div class="xs muted bold" style="margin-bottom:3px;">Từ ngày</div>
-                <input id="fltFrom" type="date" class="input" onchange="onManualDateFilter()" />
+                <input id="fltFrom" type="text" inputmode="numeric" maxlength="10" class="input date-input" placeholder="dd/mm/yyyy" onchange="onManualDateFilter()" />
               </div>
               <div>
                 <div class="xs muted bold" style="margin-bottom:3px;">Đến ngày</div>
-                <input id="fltTo" type="date" class="input" onchange="onManualDateFilter()" />
+                <input id="fltTo" type="text" inputmode="numeric" maxlength="10" class="input date-input" placeholder="dd/mm/yyyy" onchange="onManualDateFilter()" />
               </div>
               <div>
                 <div class="xs muted bold" style="margin-bottom:3px;">Nghiệp vụ</div>
@@ -635,33 +663,62 @@
             </div>
           </div>
 
-          <div class="card">
-            <div class="between" style="padding:10px 14px;border-bottom:1px solid var(--border);">
-              <span class="bold small">Bảng theo dõi thu chi (<span id="listCount">0</span> dòng)</span>
-              <span id="readOnlyHint" class="xs muted">Chế độ Khách: Xem &amp; thêm mới (Đăng nhập Quản lý để sửa/xóa)</span>
-            </div>
+          <div class="report-tabs">
+            <button type="button" id="reportTabDetail" class="report-tab active" onclick="switchReportPage('detail')">Bảng theo dõi thu chi</button>
+            <button type="button" id="reportTabDaily" class="report-tab" onclick="switchReportPage('daily')">Bảng tổng theo ngày</button>
+          </div>
 
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>STT</th>
-                    <th>Ngày</th>
-                    <th>Nghiệp vụ</th>
-                    <th style="text-align:right">Tổng tiền</th>
-                    <th>Nội dung thu/chi</th>
-                    <th>Người thực hiện</th>
-                    <th>Người yêu cầu</th>
-                    <th>Người nhận tiền</th>
-                    <th>Ghi chú</th>
-                    <th id="thActions" style="text-align:center">Thao tác</th>
-                  </tr>
-                </thead>
-                <tbody id="txTableBody"></tbody>
-              </table>
-            </div>
+          <div id="reportPageDetail">
+            <div class="card">
+              <div class="between" style="padding:10px 14px;border-bottom:1px solid var(--border);">
+                <span class="bold small">Bảng theo dõi thu chi (<span id="listCount">0</span> dòng)</span>
+                <span id="readOnlyHint" class="xs muted">Chế độ Khách: Xem &amp; thêm mới (Đăng nhập Quản lý để sửa/xóa)</span>
+              </div>
 
-            <div id="txMobileCards" class="mobile-cards"></div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>STT</th>
+                      <th>Ngày</th>
+                      <th>Nghiệp vụ</th>
+                      <th style="text-align:right">Tổng tiền</th>
+                      <th>Nội dung thu/chi</th>
+                      <th>Người thực hiện</th>
+                      <th>Người yêu cầu</th>
+                      <th>Người nhận tiền</th>
+                      <th>Ghi chú</th>
+                      <th id="thActions" style="text-align:center">Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody id="txTableBody"></tbody>
+                </table>
+              </div>
+
+              <div id="txMobileCards" class="mobile-cards"></div>
+            </div>
+          </div>
+
+          <div id="reportPageDaily" class="hidden">
+            <div class="card daily-summary">
+              <div class="between daily-summary-head">
+                <span class="bold small">Bảng tổng thu chi theo ngày</span>
+                <span class="xs muted">Chỉ hiển thị, không tạo dữ liệu CSDL</span>
+              </div>
+              <div class="daily-table-wrap">
+                <table class="daily-table">
+                  <thead>
+                    <tr>
+                      <th>Ngày</th>
+                      <th>Tổng thu + cấp quỹ</th>
+                      <th>Tổng chi</th>
+                      <th>Chênh lệch</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dailySummaryBody"></tbody>
+                </table>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -770,7 +827,7 @@
         <div class="grid-2">
           <div class="field">
             <label>Ngày <span class="req">*</span></label>
-            <input id="eDate" type="date" class="input" required />
+            <input id="eDate" type="text" inputmode="numeric" maxlength="10" class="input date-input" placeholder="dd/mm/yyyy" required />
           </div>
           <div class="field">
             <label>Nghiệp vụ <span class="req">*</span></label>
@@ -950,7 +1007,8 @@
     const LS_KEYS = {
       apiUrl: 'tc_v2_api_url',
       session: 'tc_v2_session',
-      demoDb: 'tc_v2_demo_db'
+      demoDb: 'tc_v2_demo_db',
+      lastActivity: 'tc_v2_last_activity'
     };
 
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbyqS5eW-51FZJuXyVR3A0h6UXt0GIKvLmIJPShPCY1hLXcgaWDA_lYChmGj2wCa2qGH/exec';
@@ -966,7 +1024,8 @@
       logs: [],
       formType: 'Chi',
       activeView: 'main',
-      activeSlide: 0
+      activeSlide: 0,
+      reportPage: 'detail'
     };
 
     /* ================= TIỆN ÍCH CHUNG ================= */
@@ -985,6 +1044,43 @@
       if (!iso) return '';
       const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})$/);
       return m ? `${m[3]}/${m[2]}/${m[1]}` : iso;
+    }
+
+    function dateInputToISO(value) {
+      const s = String(value || '').trim();
+      const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (iso) return s;
+      const vn = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (!vn) return '';
+      const day = vn[1].padStart(2, '0');
+      const month = vn[2].padStart(2, '0');
+      const year = vn[3];
+      const d = new Date(Number(year), Number(month) - 1, Number(day));
+      if (d.getFullYear() !== Number(year) || d.getMonth() !== Number(month) - 1 || d.getDate() !== Number(day)) return '';
+      return `${year}-${month}-${day}`;
+    }
+
+    function setDateInput(el, iso) {
+      if (!el) return;
+      el.value = formatDateVN(iso);
+    }
+
+    function getDateInputISO(el) {
+      return dateInputToISO(el ? el.value : '');
+    }
+
+    function installDateInputMask(el) {
+      if (!el) return;
+      el.addEventListener('input', () => {
+        const digits = el.value.replace(/\D/g, '').slice(0, 8);
+        if (digits.length <= 2) el.value = digits;
+        else if (digits.length <= 4) el.value = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+        else el.value = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+      });
+      el.addEventListener('blur', () => {
+        const iso = dateInputToISO(el.value);
+        if (el.value && iso) setDateInput(el, iso);
+      });
     }
 
     function formatMoney(n) {
@@ -1312,6 +1408,7 @@
         state.token = res.token;
         state.user = res.user;
         localStorage.setItem(LS_KEYS.session, JSON.stringify({ token: res.token, user: res.user, apiUrl: state.apiUrl }));
+        markUserActivity();
         closeLoginModal();
         document.getElementById('loginPass').value = '';
         await enterApp();
@@ -1336,17 +1433,40 @@
       state.users = [];
       state.logs = [];
       localStorage.removeItem(LS_KEYS.session);
+      localStorage.removeItem(LS_KEYS.lastActivity);
+      stopIdleLogoutTimer();
       updateHeaderAndRoles();
       renderManageLists();
       renderLogs();
       if (shouldRefresh) refreshAll();
     }
 
+    const IDLE_LOGOUT_MS = 5 * 60 * 1000;
+    let idleLogoutTimer = null;
+
+    function stopIdleLogoutTimer() {
+      if (idleLogoutTimer) clearTimeout(idleLogoutTimer);
+      idleLogoutTimer = null;
+    }
+
+    function markUserActivity() {
+      if (!isLoggedIn()) return;
+      localStorage.setItem(LS_KEYS.lastActivity, String(Date.now()));
+      stopIdleLogoutTimer();
+      idleLogoutTimer = setTimeout(() => {
+        if (isLoggedIn()) {
+          doLocalLogout(true);
+          toast('Đã tự động đăng xuất do không thao tác trong 5 phút.', 'info');
+        }
+      }, IDLE_LOGOUT_MS);
+    }
+
     async function enterApp() {
       document.getElementById('appShell').classList.remove('hidden');
       document.getElementById('cfgApiUrl').value = state.apiUrl;
-      if (!document.getElementById('fDate').value) {
-        document.getElementById('fDate').value = getTodayISO();
+      const fDate = document.getElementById('fDate');
+      if (!fDate.value) {
+        setDateInput(fDate, getTodayISO());
       }
       checkDateMismatch();
       updateHeaderAndRoles();
@@ -1543,7 +1663,7 @@
     }
 
     function checkDateMismatch() {
-      const val = document.getElementById('fDate').value;
+      const val = getDateInputISO(document.getElementById('fDate'));
       const box = document.getElementById('dateWarnBox');
       if (!val) { box.classList.add('hidden'); return; }
       const todayYM = getTodayISO().slice(0, 7);
@@ -1599,7 +1719,7 @@
     }
 
     function resetTxForm() {
-      document.getElementById('fDate').value = getTodayISO();
+      setDateInput(document.getElementById('fDate'), getTodayISO());
       document.getElementById('fAmount').value = '';
       document.getElementById('fContent').value = '';
       document.getElementById('fRequester').value = '';
@@ -1610,7 +1730,7 @@
 
     async function handleAddSubmit(e) {
       e.preventDefault();
-      const date = document.getElementById('fDate').value;
+      const date = getDateInputISO(document.getElementById('fDate'));
       const performer = document.getElementById('fPerformer').value;
       const amount = parseAmountStr(document.getElementById('fAmount').value);
       const content = document.getElementById('fContent').value.trim();
@@ -1651,16 +1771,16 @@
       const toEl = document.getElementById('fltTo');
 
       if (preset === 'today') {
-        fromEl.value = toEl.value = fmt(now);
+        setDateInput(fromEl, fmt(now)); setDateInput(toEl, fmt(now));
       } else if (preset === '7d') {
         const s = new Date(now); s.setDate(s.getDate() - 6);
-        fromEl.value = fmt(s); toEl.value = fmt(now);
+        setDateInput(fromEl, fmt(s)); setDateInput(toEl, fmt(now));
       } else if (preset === 'month') {
-        fromEl.value = fmt(new Date(now.getFullYear(), now.getMonth(), 1));
-        toEl.value = fmt(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+        setDateInput(fromEl, fmt(new Date(now.getFullYear(), now.getMonth(), 1)));
+        setDateInput(toEl, fmt(new Date(now.getFullYear(), now.getMonth() + 1, 0)));
       } else if (preset === 'prevMonth') {
-        fromEl.value = fmt(new Date(now.getFullYear(), now.getMonth() - 1, 1));
-        toEl.value = fmt(new Date(now.getFullYear(), now.getMonth(), 0));
+        setDateInput(fromEl, fmt(new Date(now.getFullYear(), now.getMonth() - 1, 1)));
+        setDateInput(toEl, fmt(new Date(now.getFullYear(), now.getMonth(), 0)));
       } else {
         fromEl.value = ''; toEl.value = '';
       }
@@ -1679,9 +1799,17 @@
       applyDatePreset('all');
     }
 
+    function switchReportPage(page) {
+      state.reportPage = page === 'daily' ? 'daily' : 'detail';
+      document.getElementById('reportPageDetail').classList.toggle('hidden', state.reportPage !== 'detail');
+      document.getElementById('reportPageDaily').classList.toggle('hidden', state.reportPage !== 'daily');
+      document.getElementById('reportTabDetail').classList.toggle('active', state.reportPage === 'detail');
+      document.getElementById('reportTabDaily').classList.toggle('active', state.reportPage === 'daily');
+    }
+
     function getFilteredTx() {
-      const from = document.getElementById('fltFrom').value;
-      const to = document.getElementById('fltTo').value;
+      const from = getDateInputISO(document.getElementById('fltFrom'));
+      const to = getDateInputISO(document.getElementById('fltTo'));
       const type = document.getElementById('fltType').value;
       const perf = document.getElementById('fltPerformer').value;
       const q = document.getElementById('fltSearch').value.trim().toLowerCase();
@@ -1699,6 +1827,59 @@
           return true;
         })
         .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (Number(b.stt) - Number(a.stt)));
+    }
+
+    function renderDailySummary(list) {
+      const body = document.getElementById('dailySummaryBody');
+      if (!body) return;
+
+      const totalsByDate = new Map();
+      list.forEach(t => {
+        if (!t.date) return;
+        const row = totalsByDate.get(t.date) || { thuQuy: 0, chi: 0 };
+        const amount = Number(t.amount) || 0;
+        if (t.type === 'Chi') row.chi += amount;
+        else if (t.type === 'Thu' || t.type === 'Cấp quỹ') row.thuQuy += amount;
+        totalsByDate.set(t.date, row);
+      });
+
+      const from = getDateInputISO(document.getElementById('fltFrom'));
+      const to = getDateInputISO(document.getElementById('fltTo'));
+      let dates = [];
+      if (from && to && from <= to) {
+        const start = new Date(from + 'T00:00:00');
+        const end = new Date(to + 'T00:00:00');
+        const maxDays = 3660;
+        for (let d = new Date(end), count = 0; d >= start && count < maxDays; d.setDate(d.getDate() - 1), count++) {
+          dates.push(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'));
+        }
+      } else {
+        dates = Array.from(totalsByDate.keys()).sort((a, b) => b.localeCompare(a));
+      }
+
+      let grandThuQuy = 0;
+      let grandChi = 0;
+      const rows = dates.map(date => {
+        const row = totalsByDate.get(date) || { thuQuy: 0, chi: 0 };
+        grandThuQuy += row.thuQuy;
+        grandChi += row.chi;
+        return `
+          <tr>
+            <td><b>${formatDateVN(date)}</b></td>
+            <td class="mono" style="color:var(--thu-solid)">${formatMoney(row.thuQuy)}</td>
+            <td class="mono" style="color:var(--chi-solid)">${formatMoney(row.chi)}</td>
+            <td class="mono ${row.thuQuy - row.chi < 0 ? 'muted' : 'bold'}">${formatMoney(row.thuQuy - row.chi)}</td>
+          </tr>`;
+      }).join('');
+
+      body.innerHTML = `
+        <tr class="daily-total-row">
+          <td>TỔNG THU CHI</td>
+          <td class="mono" style="color:var(--thu-solid)">${formatMoney(grandThuQuy)}</td>
+          <td class="mono" style="color:var(--chi-solid)">${formatMoney(grandChi)}</td>
+          <td class="mono">${formatMoney(grandThuQuy - grandChi)}</td>
+        </tr>
+        ${rows || '<tr><td colspan="4" class="muted">Không có dữ liệu trong khoảng thời gian đã chọn.</td></tr>'}`;
     }
 
     function renderAll() {
@@ -1728,6 +1909,7 @@
 
       document.getElementById('countBadge').textContent = list.length;
       document.getElementById('listCount').textContent = list.length;
+      renderDailySummary(list);
 
       const admin = isAdmin();
       const badgeCls = t => t === 'Thu' ? 'badge-thu' : (t === 'Cấp quỹ' ? 'badge-quy' : 'badge-chi');
@@ -1796,7 +1978,7 @@
       populateStaffSelects();
       document.getElementById('editSttTitle').textContent = tx.stt;
       document.getElementById('eStt').value = tx.stt;
-      document.getElementById('eDate').value = tx.date || getTodayISO();
+      setDateInput(document.getElementById('eDate'), tx.date || getTodayISO());
       document.getElementById('eType').value = tx.type || 'Chi';
       document.getElementById('eAmount').value = Number(tx.amount || 0).toLocaleString('en-US');
       document.getElementById('ePerformer').value = tx.performer || '';
@@ -1810,8 +1992,13 @@
     async function handleEditSubmit(e) {
       e.preventDefault();
       const stt = Number(document.getElementById('eStt').value);
+      const date = getDateInputISO(document.getElementById('eDate'));
+      if (!date) {
+        toast('Ngày không hợp lệ. Vui lòng nhập theo dạng dd/mm/yyyy.', 'err');
+        return;
+      }
       const tx = {
-        date: document.getElementById('eDate').value,
+        date,
         type: document.getElementById('eType').value,
         amount: parseAmountStr(document.getElementById('eAmount').value),
         performer: document.getElementById('ePerformer').value,
@@ -2107,6 +2294,12 @@
       };
       syncRefreshBtn();
       window.addEventListener('resize', syncRefreshBtn);
+      document.querySelectorAll('.date-input').forEach(installDateInputMask);
+      switchReportPage('detail');
+
+      ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach(eventName => {
+        window.addEventListener(eventName, markUserActivity, { passive: true });
+      });
 
       updateLoginBadge();
       const saved = localStorage.getItem(LS_KEYS.session);
@@ -2114,8 +2307,15 @@
         try {
           const s = JSON.parse(saved);
           if (s.user && s.token && (s.apiUrl || '') === (state.apiUrl || '')) {
-            state.token = s.token;
-            state.user = s.user;
+            const lastActivity = Number(localStorage.getItem(LS_KEYS.lastActivity) || Date.now());
+            if (Date.now() - lastActivity < IDLE_LOGOUT_MS) {
+              state.token = s.token;
+              state.user = s.user;
+              markUserActivity();
+            } else {
+              localStorage.removeItem(LS_KEYS.session);
+              localStorage.removeItem(LS_KEYS.lastActivity);
+            }
           }
         } catch (e) {}
       }
