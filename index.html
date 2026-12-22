@@ -272,7 +272,6 @@
     @media (max-width: 768px) { .filter-grid { grid-template-columns: 1fr 1fr; } }
     .filter-grid .input, .filter-grid .select { min-height: 42px; font-size: 14px; padding: 8px 10px; }
 
-<<<<<<< HEAD
     /* ===== DAILY SUMMARY ===== */
     .daily-summary { margin-bottom: 12px; overflow: hidden; }
     .daily-summary-head { padding: 10px 14px; border-bottom: 1px solid var(--border); }
@@ -301,8 +300,6 @@
       .date-input { min-height: 44px; }
     }
 
-=======
->>>>>>> 53ea4354f71ebf0de9c2ad4709458c18e6e7a61a
     /* ===== TRANSACTION LIST ===== */
     .table-wrap { overflow-x: auto; }
     table.data-table { width: 100%; border-collapse: collapse; min-width: 880px; font-size: 13.5px; }
@@ -550,7 +547,6 @@
         <div class="slide-tabs">
           <button type="button" id="tabSlide0" class="slide-tab active" onclick="goSlide(0)">+ Nhập Giao Dịch Mới</button>
           <button type="button" id="tabSlide1" class="slide-tab" onclick="goSlide(1)">Tra Cứu &amp; Bảng (<span id="countBadge">0</span>)</button>
-<<<<<<< HEAD
         </div>
 
         <!-- SLIDE 1: NHẬP GIAO DỊCH MỚI -->
@@ -725,153 +721,6 @@
             </div>
           </div>
         </div>
-=======
-        </div>
-
-        <!-- SLIDE 1: NHẬP GIAO DỊCH MỚI -->
-        <div id="slide0">
-          <form id="txForm" class="tx-form-card theme-chi" onsubmit="handleAddSubmit(event)">
-            <div class="type-switch">
-              <button type="button" class="type-btn active-chi" id="typeBtnChi" onclick="setFormType('Chi')">Chi tiền</button>
-              <button type="button" class="type-btn" id="typeBtnThu" onclick="setFormType('Thu')">Thu / Nhập</button>
-              <button type="button" class="type-btn" id="typeBtnQuy" onclick="setFormType('Cấp quỹ')">Cấp quỹ</button>
-            </div>
-
-            <div class="grid-2">
-              <div class="field">
-                <label>Ngày <span class="req">*</span></label>
-                <input id="fDate" type="date" class="input" required onchange="checkDateMismatch()" />
-              </div>
-              <div class="field">
-                <label>Người thực hiện <span class="req">*</span></label>
-                <div class="flex gap-1">
-                  <select id="fPerformer" class="select" required style="flex:1;min-width:0;"></select>
-                  <button type="button" id="btnQuickAddStaff" class="btn btn-outline btn-icon hidden" title="Thêm nhân viên" onclick="openStaffModal()">+</button>
-                </div>
-              </div>
-            </div>
-            <div id="dateWarnBox" class="date-warn hidden"></div>
-
-            <div class="field" style="margin-top:8px;">
-              <label>
-                <span>Tổng tiền (VNĐ) <span class="req">*</span></span>
-                <span class="xs muted">Tự động thêm dấu phẩy</span>
-              </label>
-              <input id="fAmount" type="text" inputmode="numeric" class="input amount-input mono" autocomplete="off" placeholder="0" required oninput="onAmountInput(this)" />
-              <div class="quick-chips">
-                <button type="button" class="chip" onclick="appendZeros()">+000</button>
-                <button type="button" class="chip" onclick="addAmount(500000)">+500k</button>
-                <button type="button" class="chip" onclick="addAmount(1000000)">+1tr</button>
-                <button type="button" class="chip" onclick="addAmount(5000000)">+5tr</button>
-                <button type="button" class="chip" onclick="addAmount(10000000)">+10tr</button>
-                <button type="button" class="chip" style="color:var(--danger)" onclick="clearAmount()">Xóa tiền</button>
-              </div>
-            </div>
-
-            <div class="field">
-              <label>Nội dung thu/chi <span class="req">*</span></label>
-              <input id="fContent" type="text" class="input" autocomplete="off" autocapitalize="sentences" spellcheck="false" placeholder="Tự nhập nội dung giao dịch..." required />
-            </div>
-
-            <div class="grid-2 grid-2-sm">
-              <div class="field">
-                <label>Người yêu cầu <span class="xs muted">(nếu có)</span></label>
-                <select id="fRequester" class="select" aria-label="Chọn nhân viên yêu cầu">
-                  <option value="">Chọn NV</option>
-                </select>
-              </div>
-              <div class="field">
-                <label>Người nhận tiền <span class="xs muted">(nếu có)</span></label>
-                <input id="fRecipient" type="text" class="input" autocomplete="off" placeholder="Người / cửa hàng nhận" />
-              </div>
-            </div>
-
-            <div class="field" style="margin-bottom:6px;">
-              <label>Ghi chú</label>
-              <textarea id="fNote" class="textarea" autocomplete="off" placeholder="Ghi chú thêm (nếu có)..."></textarea>
-            </div>
-
-            <div class="submit-row">
-              <button type="submit" id="btnSubmitTx" class="btn btn-chi submit-main">Lưu Khoản Chi</button>
-              <button type="button" class="btn btn-outline" onclick="resetTxForm()" style="min-height:50px;">Làm mới</button>
-            </div>
-          </form>
-        </div>
-
-        <!-- SLIDE 2: BỘ LỌC THỜI GIAN & TÌM KIẾM + BẢNG / THẺ -->
-        <div id="slide1" class="hidden">
-          <div class="card filter-card">
-            <div class="preset-row">
-              <button type="button" class="preset-btn" data-preset="today" onclick="applyDatePreset('today')">Hôm nay</button>
-              <button type="button" class="preset-btn" data-preset="7d" onclick="applyDatePreset('7d')">7 ngày</button>
-              <button type="button" class="preset-btn" data-preset="month" onclick="applyDatePreset('month')">Tháng này</button>
-              <button type="button" class="preset-btn" data-preset="prevMonth" onclick="applyDatePreset('prevMonth')">Tháng trước</button>
-              <button type="button" class="preset-btn active" data-preset="all" onclick="applyDatePreset('all')">Tất cả</button>
-            </div>
-
-            <div class="filter-grid">
-              <div>
-                <div class="xs muted bold" style="margin-bottom:3px;">Từ ngày</div>
-                <input id="fltFrom" type="date" class="input" onchange="onManualDateFilter()" />
-              </div>
-              <div>
-                <div class="xs muted bold" style="margin-bottom:3px;">Đến ngày</div>
-                <input id="fltTo" type="date" class="input" onchange="onManualDateFilter()" />
-              </div>
-              <div>
-                <div class="xs muted bold" style="margin-bottom:3px;">Nghiệp vụ</div>
-                <select id="fltType" class="select" onchange="renderAll()">
-                  <option value="">Tất cả</option>
-                  <option value="Chi">Chi</option>
-                  <option value="Thu">Thu</option>
-                  <option value="Cấp quỹ">Cấp quỹ</option>
-                </select>
-              </div>
-              <div>
-                <div class="xs muted bold" style="margin-bottom:3px;">Người thực hiện</div>
-                <select id="fltPerformer" class="select" onchange="renderAll()">
-                  <option value="">Tất cả</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="flex gap-1 wrap" style="margin-top:8px;">
-              <input id="fltSearch" type="search" class="input" autocomplete="off" placeholder="Tìm nội dung, người YC, người nhận, ghi chú..." style="flex:1;min-width:190px;min-height:42px;font-size:14px;" oninput="renderAll()" />
-              <button type="button" class="btn btn-outline btn-sm" style="min-height:42px;" onclick="resetFilters()">Đặt lại</button>
-              <button type="button" class="btn btn-soft-primary btn-sm" style="min-height:42px;" onclick="exportCsv()">Xuất Excel</button>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="between" style="padding:10px 14px;border-bottom:1px solid var(--border);">
-              <span class="bold small">Bảng theo dõi thu chi (<span id="listCount">0</span> dòng)</span>
-              <span id="readOnlyHint" class="xs muted">Chế độ Khách: Xem &amp; thêm mới (Đăng nhập Quản lý để sửa/xóa)</span>
-            </div>
-
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>STT</th>
-                    <th>Ngày</th>
-                    <th>Nghiệp vụ</th>
-                    <th style="text-align:right">Tổng tiền</th>
-                    <th>Nội dung thu/chi</th>
-                    <th>Người thực hiện</th>
-                    <th>Người yêu cầu</th>
-                    <th>Người nhận tiền</th>
-                    <th>Ghi chú</th>
-                    <th id="thActions" style="text-align:center">Thao tác</th>
-                  </tr>
-                </thead>
-                <tbody id="txTableBody"></tbody>
-              </table>
-            </div>
-
-            <div id="txMobileCards" class="mobile-cards"></div>
-          </div>
-        </div>
->>>>>>> 53ea4354f71ebf0de9c2ad4709458c18e6e7a61a
       </section>
 
       <!-- ===== VIEW 2: NHẬT KÝ THÊM / SỬA / XÓA ===== -->
@@ -978,11 +827,7 @@
         <div class="grid-2">
           <div class="field">
             <label>Ngày <span class="req">*</span></label>
-<<<<<<< HEAD
             <input id="eDate" type="text" inputmode="numeric" maxlength="10" class="input date-input" placeholder="dd/mm/yyyy" required />
-=======
-            <input id="eDate" type="date" class="input" required />
->>>>>>> 53ea4354f71ebf0de9c2ad4709458c18e6e7a61a
           </div>
           <div class="field">
             <label>Nghiệp vụ <span class="req">*</span></label>
@@ -1162,12 +1007,8 @@
     const LS_KEYS = {
       apiUrl: 'tc_v2_api_url',
       session: 'tc_v2_session',
-<<<<<<< HEAD
       demoDb: 'tc_v2_demo_db',
       lastActivity: 'tc_v2_last_activity'
-=======
-      demoDb: 'tc_v2_demo_db'
->>>>>>> 53ea4354f71ebf0de9c2ad4709458c18e6e7a61a
     };
 
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbyqS5eW-51FZJuXyVR3A0h6UXt0GIKvLmIJPShPCY1hLXcgaWDA_lYChmGj2wCa2qGH/exec';
@@ -1183,12 +1024,8 @@
       logs: [],
       formType: 'Chi',
       activeView: 'main',
-<<<<<<< HEAD
       activeSlide: 0,
       reportPage: 'detail'
-=======
-      activeSlide: 0
->>>>>>> 53ea4354f71ebf0de9c2ad4709458c18e6e7a61a
     };
 
     /* ================= TIỆN ÍCH CHUNG ================= */
@@ -1209,7 +1046,6 @@
       return m ? `${m[3]}/${m[2]}/${m[1]}` : iso;
     }
 
-<<<<<<< HEAD
     function dateInputToISO(value) {
       const s = String(value || '').trim();
       const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -1247,8 +1083,6 @@
       });
     }
 
-=======
->>>>>>> 53ea4354f71ebf0de9c2ad4709458c18e6e7a61a
     function formatMoney(n) {
       return Math.round(Number(n) || 0).toLocaleString('en-US') + ' đ';
     }
@@ -1574,10 +1408,7 @@
         state.token = res.token;
         state.user = res.user;
         localStorage.setItem(LS_KEYS.session, JSON.stringify({ token: res.token, user: res.user, apiUrl: state.apiUrl }));
-<<<<<<< HEAD
         markUserActivity();
-=======
->>>>>>> 53ea4354f71ebf0de9c2ad4709458c18e6e7a61a
         closeLoginModal();
         document.getElementById('loginPass').value = '';
         await enterApp();
@@ -1602,18 +1433,14 @@
       state.users = [];
       state.logs = [];
       localStorage.removeItem(LS_KEYS.session);
-<<<<<<< HEAD
       localStorage.removeItem(LS_KEYS.lastActivity);
       stopIdleLogoutTimer();
-=======
->>>>>>> 53ea4354f71ebf0de9c2ad4709458c18e6e7a61a
       updateHeaderAndRoles();
       renderManageLists();
       renderLogs();
       if (shouldRefresh) refreshAll();
     }
 
-<<<<<<< HEAD
     const IDLE_LOGOUT_MS = 5 * 60 * 1000;
     let idleLogoutTimer = null;
 
@@ -1640,13 +1467,6 @@
       const fDate = document.getElementById('fDate');
       if (!fDate.value) {
         setDateInput(fDate, getTodayISO());
-=======
-    async function enterApp() {
-      document.getElementById('appShell').classList.remove('hidden');
-      document.getElementById('cfgApiUrl').value = state.apiUrl;
-      if (!document.getElementById('fDate').value) {
-        document.getElementById('fDate').value = getTodayISO();
->>>>>>> 53ea4354f71ebf0de9c2ad4709458c18e6e7a61a
       }
       checkDateMismatch();
       updateHeaderAndRoles();
@@ -1843,11 +1663,7 @@
     }
 
     function checkDateMismatch() {
-<<<<<<< HEAD
       const val = getDateInputISO(document.getElementById('fDate'));
-=======
-      const val = document.getElementById('fDate').value;
->>>>>>> 53ea4354f71ebf0de9c2ad4709458c18e6e7a61a
       const box = document.getElementById('dateWarnBox');
       if (!val) { box.classList.add('hidden'); return; }
       const todayYM = getTodayISO().slice(0, 7);
@@ -1903,11 +1719,7 @@
     }
 
     function resetTxForm() {
-<<<<<<< HEAD
       setDateInput(document.getElementById('fDate'), getTodayISO());
-=======
-      document.getElementById('fDate').value = getTodayISO();
->>>>>>> 53ea4354f71ebf0de9c2ad4709458c18e6e7a61a
       document.getElementById('fAmount').value = '';
       document.getElementById('fContent').value = '';
       document.getElementById('fRequester').value = '';
@@ -1918,11 +1730,7 @@
 
     async function handleAddSubmit(e) {
       e.preventDefault();
-<<<<<<< HEAD
       const date = getDateInputISO(document.getElementById('fDate'));
-=======
-      const date = document.getElementById('fDate').value;
->>>>>>> 53ea4354f71ebf0de9c2ad4709458c18e6e7a61a
       const performer = document.getElementById('fPerformer').value;
       const amount = parseAmountStr(document.getElementById('fAmount').value);
       const content = document.getElementById('fContent').value.trim();
@@ -1963,7 +1771,6 @@
       const toEl = document.getElementById('fltTo');
 
       if (preset === 'today') {
-<<<<<<< HEAD
         setDateInput(fromEl, fmt(now)); setDateInput(toEl, fmt(now));
       } else if (preset === '7d') {
         const s = new Date(now); s.setDate(s.getDate() - 6);
@@ -1974,18 +1781,6 @@
       } else if (preset === 'prevMonth') {
         setDateInput(fromEl, fmt(new Date(now.getFullYear(), now.getMonth() - 1, 1)));
         setDateInput(toEl, fmt(new Date(now.getFullYear(), now.getMonth(), 0)));
-=======
-        fromEl.value = toEl.value = fmt(now);
-      } else if (preset === '7d') {
-        const s = new Date(now); s.setDate(s.getDate() - 6);
-        fromEl.value = fmt(s); toEl.value = fmt(now);
-      } else if (preset === 'month') {
-        fromEl.value = fmt(new Date(now.getFullYear(), now.getMonth(), 1));
-        toEl.value = fmt(new Date(now.getFullYear(), now.getMonth() + 1, 0));
-      } else if (preset === 'prevMonth') {
-        fromEl.value = fmt(new Date(now.getFullYear(), now.getMonth() - 1, 1));
-        toEl.value = fmt(new Date(now.getFullYear(), now.getMonth(), 0));
->>>>>>> 53ea4354f71ebf0de9c2ad4709458c18e6e7a61a
       } else {
         fromEl.value = ''; toEl.value = '';
       }
@@ -2004,7 +1799,6 @@
       applyDatePreset('all');
     }
 
-<<<<<<< HEAD
     function switchReportPage(page) {
       state.reportPage = page === 'daily' ? 'daily' : 'detail';
       document.getElementById('reportPageDetail').classList.toggle('hidden', state.reportPage !== 'detail');
@@ -2016,11 +1810,6 @@
     function getFilteredTx() {
       const from = getDateInputISO(document.getElementById('fltFrom'));
       const to = getDateInputISO(document.getElementById('fltTo'));
-=======
-    function getFilteredTx() {
-      const from = document.getElementById('fltFrom').value;
-      const to = document.getElementById('fltTo').value;
->>>>>>> 53ea4354f71ebf0de9c2ad4709458c18e6e7a61a
       const type = document.getElementById('fltType').value;
       const perf = document.getElementById('fltPerformer').value;
       const q = document.getElementById('fltSearch').value.trim().toLowerCase();
@@ -2040,7 +1829,6 @@
         .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (Number(b.stt) - Number(a.stt)));
     }
 
-<<<<<<< HEAD
     function renderDailySummary(list) {
       const body = document.getElementById('dailySummaryBody');
       if (!body) return;
@@ -2094,8 +1882,6 @@
         ${rows || '<tr><td colspan="4" class="muted">Không có dữ liệu trong khoảng thời gian đã chọn.</td></tr>'}`;
     }
 
-=======
->>>>>>> 53ea4354f71ebf0de9c2ad4709458c18e6e7a61a
     function renderAll() {
       const list = getFilteredTx();
 
@@ -2123,10 +1909,7 @@
 
       document.getElementById('countBadge').textContent = list.length;
       document.getElementById('listCount').textContent = list.length;
-<<<<<<< HEAD
       renderDailySummary(list);
-=======
->>>>>>> 53ea4354f71ebf0de9c2ad4709458c18e6e7a61a
 
       const admin = isAdmin();
       const badgeCls = t => t === 'Thu' ? 'badge-thu' : (t === 'Cấp quỹ' ? 'badge-quy' : 'badge-chi');
@@ -2195,11 +1978,7 @@
       populateStaffSelects();
       document.getElementById('editSttTitle').textContent = tx.stt;
       document.getElementById('eStt').value = tx.stt;
-<<<<<<< HEAD
       setDateInput(document.getElementById('eDate'), tx.date || getTodayISO());
-=======
-      document.getElementById('eDate').value = tx.date || getTodayISO();
->>>>>>> 53ea4354f71ebf0de9c2ad4709458c18e6e7a61a
       document.getElementById('eType').value = tx.type || 'Chi';
       document.getElementById('eAmount').value = Number(tx.amount || 0).toLocaleString('en-US');
       document.getElementById('ePerformer').value = tx.performer || '';
@@ -2213,7 +1992,6 @@
     async function handleEditSubmit(e) {
       e.preventDefault();
       const stt = Number(document.getElementById('eStt').value);
-<<<<<<< HEAD
       const date = getDateInputISO(document.getElementById('eDate'));
       if (!date) {
         toast('Ngày không hợp lệ. Vui lòng nhập theo dạng dd/mm/yyyy.', 'err');
@@ -2221,10 +1999,6 @@
       }
       const tx = {
         date,
-=======
-      const tx = {
-        date: document.getElementById('eDate').value,
->>>>>>> 53ea4354f71ebf0de9c2ad4709458c18e6e7a61a
         type: document.getElementById('eType').value,
         amount: parseAmountStr(document.getElementById('eAmount').value),
         performer: document.getElementById('ePerformer').value,
@@ -2520,15 +2294,12 @@
       };
       syncRefreshBtn();
       window.addEventListener('resize', syncRefreshBtn);
-<<<<<<< HEAD
       document.querySelectorAll('.date-input').forEach(installDateInputMask);
       switchReportPage('detail');
 
       ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach(eventName => {
         window.addEventListener(eventName, markUserActivity, { passive: true });
       });
-=======
->>>>>>> 53ea4354f71ebf0de9c2ad4709458c18e6e7a61a
 
       updateLoginBadge();
       const saved = localStorage.getItem(LS_KEYS.session);
@@ -2536,7 +2307,6 @@
         try {
           const s = JSON.parse(saved);
           if (s.user && s.token && (s.apiUrl || '') === (state.apiUrl || '')) {
-<<<<<<< HEAD
             const lastActivity = Number(localStorage.getItem(LS_KEYS.lastActivity) || Date.now());
             if (Date.now() - lastActivity < IDLE_LOGOUT_MS) {
               state.token = s.token;
@@ -2546,10 +2316,6 @@
               localStorage.removeItem(LS_KEYS.session);
               localStorage.removeItem(LS_KEYS.lastActivity);
             }
-=======
-            state.token = s.token;
-            state.user = s.user;
->>>>>>> 53ea4354f71ebf0de9c2ad4709458c18e6e7a61a
           }
         } catch (e) {}
       }
