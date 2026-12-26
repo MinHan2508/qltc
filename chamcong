@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Chấm Công Tại Quán</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --warn: #d97706;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 12px; }
+    .app { max-width: 480px; margin: 0 auto; }
+    .card {
+      background: var(--card); border-radius: 16px; padding: 16px;
+      box-shadow: 0 4px 16px rgba(15,23,42,.08); margin-bottom: 12px;
+    }
+    h1, h2, h3 { margin: 0 0 8px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    input, select, button {
+      width: 100%; padding: 12px; border-radius: 10px;
+      border: 1px solid #cbd5e1; font-size: 15px; margin-top: 8px;
+    }
+    button {
+      border: none; font-weight: 700; cursor: pointer;
+      color: #fff; background: var(--primary); transition: opacity .15s;
+    }
+    button:active { opacity: .85; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-in { background: var(--success); }
+    .btn-out { background: var(--danger); }
+    .btn-warn { background: var(--warn); }
+    .btn-outline { background: #e2e8f0; color: var(--text); }
+    .row { display: flex; gap: 8px; }
+    .row > * { flex: 1; }
+    .badge {
+      display: inline-block; padding: 4px 10px; border-radius: 999px;
+      font-size: 12px; font-weight: 600;
+    }
+    .badge-ok { background: #dcfce7; color: #166534; }
+    .badge-warn { background: #fef3c7; color: #92400e; }
+    .badge-err { background: #fee2e2; color: #991b1b; }
+    .clock { font-size: 28px; font-weight: 800; text-align: center; letter-spacing: 1px; margin: 4px 0; }
+    .camera-wrap {
+      position: relative; border-radius: 14px; overflow: hidden;
+      background: #000; aspect-ratio: 4 / 3; margin-top: 10px;
+    }
+    video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+    .cam-overlay {
+      position: absolute; left: 8px; bottom: 8px; right: 8px;
+      background: rgba(0,0,0,.55); color: #fff; padding: 6px 10px;
+      border-radius: 8px; font-size: 12px; line-height: 1.4;
+    }
+    .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+    .tab-btn { background: #e2e8f0; color: #334155; padding: 10px; margin-top: 0; font-size: 14px; }
+    .tab-btn.active { background: var(--primary); color: #fff; }
+    .hidden { display: none !important; }
+    .toast {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 10px;
+      font-size: 14px; z-index: 99; max-width: 92vw; text-align: center;
+      box-shadow: 0 8px 24px rgba(0,0,0,.25);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 8px 4px; text-align: left; }
+    .queue-box {
+      background: #fffbeb; border: 1px solid #fcd34d; color: #92400e;
+      border-radius: 12px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- LOGIN VIEW -->
+  <div id="loginView" class="card">
+    <h2>🔐 Đăng nhập chấm công</h2>
+    <div class="muted">Nhập tài khoản & mật khẩu do quán cấp</div>
+    <input id="loginUser" type="text" placeholder="Tài khoản" autocomplete="username" />
+    <input id="loginPass" type="password" placeholder="Mật khẩu" autocomplete="current-password" />
+    <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;">
+      <input id="rememberMe" type="checkbox" style="width:auto;margin:0;" checked /> Ghi nhớ đăng nhập
+    </label>
+    <button id="btnLogin">Đăng nhập</button>
+    <div id="loginError" class="muted" style="color:var(--danger);margin-top:8px;"></div>
+  </div>
+
+  <!-- MAIN APP VIEW -->
+  <div id="mainView" class="hidden">
+    <div class="card" style="padding:12px 16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <strong id="shopTitle">QUÁN CỦA BẠN</strong>
+          <div id="userInfo" class="muted"></div>
+        </div>
+        <button id="btnLogout" class="btn-outline" style="width:auto;margin:0;padding:8px 12px;font-size:13px;">Đăng xuất</button>
+      </div>
+      <div style="margin-top:8px;">
+        <span id="wifiBadge" class="badge badge-warn">Đang kiểm tra mạng...</span>
+      </div>
+    </div>
+
+    <!-- OFFLINE QUEUE ALERT -->
+    <div id="queueBox" class="queue-box hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <span id="queueText">Có bản ghi chờ gửi...</span>
+        <button id="btnRetryQueue" class="btn-warn" style="width:auto;margin:0;padding:6px 10px;font-size:12px;">Gửi lại ngay</button>
+      </div>
+    </div>
+
+    <!-- TABS -->
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="tabClock">Chấm công</button>
+      <button class="tab-btn" data-tab="tabHistory">Lịch sử</button>
+      <button class="tab-btn hidden" id="tabAdminBtn" data-tab="tabAdmin">Quản trị</button>
+    </div>
+
+    <!-- TAB: CLOCK -->
+    <div id="tabClock" class="card">
+      <div id="liveClock" class="clock">00:00:00</div>
+      <div id="liveDate" class="muted" style="text-align:center;">--/--/----</div>
+
+      <label class="muted" style="display:block;margin-top:10px;">Chọn ca làm:</label>
+      <select id="shiftSelect"></select>
+
+      <div class="camera-wrap">
+        <video id="video" autoplay playsinline muted></video>
+        <div id="camOverlay" class="cam-overlay">Đang mở camera...</div>
+      </div>
+
+      <div class="row" style="margin-top:10px;">
+        <button id="btnCheckIn" class="btn-in">📸 VÀO CA</button>
+        <button id="btnCheckOut" class="btn-out">📸 RA CA</button>
+      </div>
+      <div class="muted" style="margin-top:8px;text-align:center;">
+        Ảnh tự đóng dấu thời gian & nén nhẹ (~50KB) để lưu nhanh.
+      </div>
+    </div>
+
+    <!-- TAB: HISTORY -->
+    <div id="tabHistory" class="card hidden">
+      <h3>Lịch sử chấm công gần đây</h3>
+      <div id="historyList" class="muted">Đang tải...</div>
+    </div>
+
+    <!-- TAB: ADMIN -->
+    <div id="tabAdmin" class="card hidden">
+      <h3>Quản trị WiFi quán</h3>
+      <div class="muted">IP WiFi quán đang lưu: <strong id="cfgWifiIp">Chưa cài</strong></div>
+      <div class="muted">IP mạng bạn đang dùng: <strong id="curClientIp">...</strong></div>
+      <button id="btnSetWifiIp" class="btn-warn">Lấy IP mạng hiện tại làm WiFi quán</button>
+
+      <hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0;">
+      <h3>Đang trong ca</h3>
+      <div id="adminWorkingNow" class="muted">Chưa có dữ liệu</div>
+
+      <hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0;">
+      <h3>Tổng hợp giờ & lương theo nhân viên</h3>
+      <div id="adminSummary" class="muted">Chưa có dữ liệu</div>
+      <button id="btnRefreshAdmin" class="btn-outline">Làm mới dữ liệu quản trị</button>
+    </div>
+  </div>
+</div>
+
+<canvas id="canvas" class="hidden"></canvas>
+<div id="toast" class="toast hidden"></div>
+
+<script>
+  const API_URL = 'https://script.google.com/macros/s/AKfycbz6tjYR_EpmOFkzhSQ-kBWzwcFYbpQjdOr1OgoNmVR9JNKOCVSbwDObl79G85XADtKm/exec';
+
+  const STORAGE_AUTH = 'cc_auth_v1';
+  const STORAGE_QUEUE = 'cc_offline_queue_v1';
+
+  let state = {
+    auth: null,
+    user: null,
+    shifts: [],
+    clientIp: '',
+    wifiStatus: { atShop: false, label: 'Đang kiểm tra...' },
+    stream: null
+  };
+
+  const $ = id => document.getElementById(id);
+
+  function showToast(msg, ms = 3000) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.add('hidden'), ms);
+  }
+
+  function updateClock() {
+    const now = new Date();
+    $('liveClock').textContent = now.toLocaleTimeString('vi-VN', { hour12: false });
+    $('liveDate').textContent = now.toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
+    if (state.user) {
+      const sel = $('shiftSelect');
+      const shiftText = sel.options[sel.selectedIndex]?.text || '';
+      $('camOverlay').textContent =
+        `${state.user.hoTen} • ${shiftText}\n${now.toLocaleString('vi-VN')} • ${state.wifiStatus.atShop ? 'Tại quán' : 'Nơi khác'}`;
+    }
+  }
+  setInterval(updateClock, 1000);
+
+  async function fetchClientIp() {
+    try {
+      const res = await fetch('https://api.ipify.org?format=json', { cache: 'no-store' });
+      const data = await res.json();
+      state.clientIp = data.ip || '';
+      $('curClientIp').textContent = state.clientIp || 'Không xác định';
+    } catch {
+      state.clientIp = '';
+    }
+  }
+
+  async function apiPost(payload) {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    return await res.json();
+  }
+
+  async function startCamera() {
+    try {
+      if (state.stream) return;
+      state.stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+        audio: false
+      });
+      $('video').srcObject = state.stream;
+    } catch {
+      $('camOverlay').textContent = 'Không mở được camera. Vui lòng cấp quyền camera!';
+    }
+  }
+
+  function captureCompressedPhoto(type) {
+    const video = $('video');
+    const canvas = $('canvas');
+    const w = 640;
+    const h = video.videoHeight ? Math.round((video.videoHeight / video.videoWidth) * w) : 480;
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+
+    ctx.save();
+    ctx.scale(-1, 1);
+    ctx.drawImage(video, -w, 0, w, h);
+    ctx.restore();
+
+    const nowStr = new Date().toLocaleString('vi-VN', { hour12: false });
+    const sel = $('shiftSelect');
+    const shiftText = sel.options[sel.selectedIndex]?.text || '';
+    const locLabel = state.wifiStatus.atShop ? 'Tại quán' : 'Nơi khác';
+    const actionLabel = type === 'IN' ? 'VÀO CA' : 'RA CA';
+
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillRect(0, h - 66, w, 66);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 18px sans-serif';
+    ctx.fillText(`${actionLabel} • ${state.user.hoTen} (${state.user.maNV})`, 14, h - 40);
+    ctx.font = '15px sans-serif';
+    ctx.fillText(`${nowStr} | ${shiftText} | ${locLabel}`, 14, h - 14);
+
+    return canvas.toDataURL('image/jpeg', 0.65);
+  }
+
+  function renderWifiBadge() {
+    const el = $('wifiBadge');
+    el.textContent = state.wifiStatus.label;
+    el.className = 'badge ' + (state.wifiStatus.atShop ? 'badge-ok' : 'badge-warn');
+  }
+
+  function renderShifts() {
+    const sel = $('shiftSelect');
+    sel.innerHTML = '';
+    (state.shifts || []).forEach(s => {
+      const opt = document.createElement('option');
+      opt.value = s.maCa;
+      opt.textContent = `${s.tenCa} (${s.gioBatDau}-${s.gioKetThuc})`;
+      if (state.user && s.maCa === state.user.caMacDinh) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  }
+
+  function renderHistory(list) {
+    if (!list || !list.length) {
+      $('historyList').innerHTML = 'Chưa có lượt chấm công nào.';
+      return;
+    }
+    let html = '<table><tr><th>Ngày / Ca</th><th>Vào / Ra</th><th>Giờ / Lương</th></tr>';
+    list.forEach(item => {
+      html += `<tr>
+        <td><strong>${item.ngay}</strong><br><span class="muted">${item.tenCa}</span></td>
+        <td>V: ${item.gioVao || '-'} (${item.ghiChuVao || '-'})<br>R: ${item.gioRa || '-'} (${item.ghiChuRa || '-'})</td>
+        <td>${item.soGioLam || 0}h<br><strong>${(item.tienLuongCa || 0).toLocaleString('vi-VN')}đ</strong></td>
+      </tr>`;
+    });
+    html += '</table>';
+    $('historyList').innerHTML = html;
+  }
+
+  function getQueue() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_QUEUE) || '[]'); } catch { return []; }
+  }
+  function saveQueue(q) {
+    localStorage.setItem(STORAGE_QUEUE, JSON.stringify(q));
+    updateQueueUI();
+  }
+  function updateQueueUI() {
+    const q = getQueue();
+    if (q.length > 0) {
+      $('queueBox').classList.remove('hidden');
+      $('queueText').textContent = `Mạng lỗi — Đã lưu tạm ${q.length} lượt chấm công chờ gửi lại.`;
+    } else {
+      $('queueBox').classList.add('hidden');
+    }
+  }
+
+  async function flushQueue() {
+    const q = getQueue();
+    if (!q.length || !navigator.onLine) return;
+    const remaining = [];
+    let sent = 0;
+    for (const item of q) {
+      try {
+        const res = await apiPost(item);
+        if (res.ok) {
+          sent++;
+          if (res.history) renderHistory(res.history);
+        } else {
+          remaining.push(item);
+        }
+      } catch {
+        remaining.push(item);
+      }
+    }
+    saveQueue(remaining);
+    if (sent > 0) showToast(`Đã tự gửi bù ${sent} lượt chấm công thành công!`);
+  }
+
+  window.addEventListener('online', flushQueue);
+  setInterval(flushQueue, 20000);
+
+  async function doAttendance(type) {
+    if (!state.user) return;
+    const btn = type === 'IN' ? $('btnCheckIn') : $('btnCheckOut');
+    btn.disabled = true;
+
+    const sel = $('shiftSelect');
+    const maCa = sel.value;
+    const tenCa = sel.options[sel.selectedIndex]?.text || maCa;
+    const capturedAt = new Date().toISOString();
+    const imageBase64 = captureCompressedPhoto(type);
+    const clientTxId = 'TX_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+
+    const payload = {
+      action: 'attendance',
+      taiKhoan: state.auth.taiKhoan,
+      matKhau: state.auth.matKhau,
+      type,
+      maCa,
+      tenCa,
+      capturedAt,
+      clientIp: state.clientIp,
+      imageBase64,
+      clientTxId
+    };
+
+    try {
+      const res = await apiPost(payload);
+      if (res.ok) {
+        if (res.wifiStatus) { state.wifiStatus = res.wifiStatus; renderWifiBadge(); }
+        if (res.history) renderHistory(res.history);
+        showToast(res.message || 'Chấm công thành công!');
+      } else {
+        showToast('Lỗi: ' + (res.error || 'Không lưu được'));
+      }
+    } catch {
+      const q = getQueue();
+      q.push(payload);
+      saveQueue(q);
+      showToast('Mất mạng! Đã lưu tạm ảnh & giờ vào máy, sẽ tự gửi lại khi có mạng.', 4000);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function loadAdminData() {
+    if (!state.user || state.user.vaiTro !== 'Admin') return;
+    try {
+      const res = await apiPost({
+        action: 'getAdminSummary',
+        taiKhoan: state.auth.taiKhoan,
+        matKhau: state.auth.matKhau
+      });
+      if (!res.ok) return;
+      $('cfgWifiIp').textContent = res.wifiIps || 'Chưa cài';
+
+      if (res.workingNow?.length) {
+        $('adminWorkingNow').innerHTML = res.workingNow.map(w =>
+          `<div>• <strong>${w.hoTen}</strong> (${w.tenCa}) — vào ${w.gioVao} [${w.ghiChuVao}]</div>`
+        ).join('');
+      } else {
+        $('adminWorkingNow').textContent = 'Hiện không có nhân viên nào đang trong ca.';
+      }
+
+      if (res.summary?.length) {
+        let html = '<table><tr><th>Nhân viên</th><th>Ca</th><th>Giờ</th><th>Tổng lương</th></tr>';
+        res.summary.forEach(s => {
+          html += `<tr><td>${s.hoTen}</td><td>${s.soCa}</td><td>${s.tongGio}</td><td><strong>${s.tongLuong.toLocaleString('vi-VN')}đ</strong></td></tr>`;
+        });
+        html += '</table>';
+        $('adminSummary').innerHTML = html;
+      } else {
+        $('adminSummary').textContent = 'Chưa có dữ liệu chấm công.';
+      }
+    } catch {
+      showToast('Không tải được dữ liệu quản trị');
+    }
+  }
+
+  function enterApp(data) {
+    state.user = data.user;
+    state.shifts = data.shifts || [];
+    state.wifiStatus = data.wifiStatus || { atShop: false, label: 'Chưa xác định' };
+
+    $('loginView').classList.add('hidden');
+    $('mainView').classList.remove('hidden');
+    $('shopTitle').textContent = data.tenQuan || 'QUÁN CỦA BẠN';
+    $('userInfo').textContent = `${data.user.hoTen} • ${data.user.maNV}`;
+    $('cfgWifiIp').textContent = data.wifiIps || 'Chưa cài';
+
+    if (data.user.vaiTro === 'Admin') {
+      $('tabAdminBtn').classList.remove('hidden');
+      loadAdminData();
+    }
+
+    renderWifiBadge();
+    renderShifts();
+    renderHistory(data.history || []);
+    updateQueueUI();
+    startCamera();
+    updateClock();
+    flushQueue();
+  }
+
+  $('btnLogin').onclick = async () => {
+    const taiKhoan = $('loginUser').value.trim();
+    const matKhau = $('loginPass').value.trim();
+    if (!taiKhoan || !matKhau) return ($('loginError').textContent = 'Vui lòng nhập đủ tài khoản và mật khẩu.');
+
+    $('btnLogin').disabled = true;
+    $('loginError').textContent = '';
+    await fetchClientIp();
+    try {
+      const res = await apiPost({ action: 'login', taiKhoan, matKhau, clientIp: state.clientIp });
+      if (!res.ok) {
+        $('loginError').textContent = res.error || 'Đăng nhập thất bại';
+      } else {
+        state.auth = { taiKhoan, matKhau };
+        if ($('rememberMe').checked) localStorage.setItem(STORAGE_AUTH, JSON.stringify(state.auth));
+        enterApp(res);
+      }
+    } catch {
+      $('loginError').textContent = 'Không kết nối được máy chủ. Kiểm tra lại mạng hoặc API_URL.';
+    } finally {
+      $('btnLogin').disabled = false;
+    }
+  };
+
+  $('btnLogout').onclick = () => {
+    localStorage.removeItem(STORAGE_AUTH);
+    state.auth = null; state.user = null;
+    $('mainView').classList.add('hidden');
+    $('loginView').classList.remove('hidden');
+  };
+
+  $('btnCheckIn').onclick = () => doAttendance('IN');
+  $('btnCheckOut').onclick = () => doAttendance('OUT');
+  $('btnRetryQueue').onclick = flushQueue;
+  $('btnRefreshAdmin').onclick = loadAdminData;
+
+  $('btnSetWifiIp').onclick = async () => {
+    await fetchClientIp();
+    if (!state.clientIp) return showToast('Không lấy được IP hiện tại');
+    const res = await apiPost({
+      action: 'updateWifiIp',
+      taiKhoan: state.auth.taiKhoan,
+      matKhau: state.auth.matKhau,
+      newIp: state.clientIp
+    });
+    if (res.ok) {
+      $('cfgWifiIp').textContent = res.wifiIps;
+      state.wifiStatus = { atShop: true, label: 'Đăng nhập tại quán' };
+      renderWifiBadge();
+      showToast(res.message);
+    } else {
+      showToast(res.error || 'Cập nhật thất bại');
+    }
+  };
+
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      ['tabClock', 'tabHistory', 'tabAdmin'].forEach(id => $(id).classList.add('hidden'));
+      $(btn.dataset.tab).classList.remove('hidden');
+      if (btn.dataset.tab === 'tabAdmin') loadAdminData();
+    };
+  });
+
+  (async function init() {
+    await fetchClientIp();
+    const saved = localStorage.getItem(STORAGE_AUTH);
+    if (saved) {
+      try {
+        state.auth = JSON.parse(saved);
+        const res = await apiPost({
+          action: 'getInitData',
+          taiKhoan: state.auth.taiKhoan,
+          matKhau: state.auth.matKhau,
+          clientIp: state.clientIp
+        });
+        if (res.ok) enterApp(res);
+      } catch {
+      }
+    }
+  })();
+</script>
+</body>
+</html>
